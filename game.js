@@ -108,6 +108,16 @@ function showSettings(){
 
 function showOnline(){
   const cfg = window.ONLINE_BACKEND;
+  if(cfg && window.VKOnline){ VKOnline.showLobby(); return; }
+  if(cfg && !window.VKOnline){
+    $app.innerHTML = `<h2 class="center" style="color:var(--gold2)">Online hra</h2>
+    <div class="card"><h3>🌐 Online se nepodařilo načíst</h3>
+    <p class="big">Konfigurace serveru je vyplněná, ale knihovny pro online hru se nenačetly — nejspíš právě vypadlo připojení k internetu. Zkontroluj připojení a zkus to znovu.</p></div>
+    <button class="btn gold" onclick="showOnline()">↻ Zkusit znovu</button>
+    <div style="height:10px"></div>
+    <button class="btn ghost" onclick="showMenu()">← Zpět do menu</button>`;
+    return;
+  }
   if(!cfg){
     $app.innerHTML = `<h2 class="center" style="color:var(--gold2)">Online hra</h2>
     <div class="card"><h3>🌐 Online server zatím není připojený</h3>
