@@ -103,3 +103,15 @@ může běžet dál bez časového limitu (bezplatný tarif Spark stačí).
 
 Nasazeno přes GitHub Pages z větve `gh-pages`, stejně jako filmový kvíz.
 Aktualizace se nahrávají do větví `main` i `gh-pages` (obsah totožný).
+
+## Grafika (malovaná verze)
+
+Hra používá 28 originálních malovaných ilustrací: exteriér kina do menu,
+11 místností, 12 postav (výřezy s průhledným pozadím přes GrabCut) a 4 příběhové
+scény (premiéra, nález těla, konfrontace, odhalení). Zdroje jsou v `img/*.webp`
+a v `img-src/` (původní generované soubory).
+
+GitHub konektor neumí nahrávat binární soubory, proto jsou ilustrace na webu
+vložené jako data URI: scény v `img.css`, postavy a náhledy v `imgdata.js`
+(`window.IMG`). Kód hry preferuje data URI a jako zálohu používá cesty `img/…`.
+Po úpravě obrázků v `img/` je potřeba `img.css` a `imgdata.js` přegenerovat.
