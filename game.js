@@ -9,6 +9,14 @@ const $toast = document.getElementById('toast');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const det = id => DETECTIVES.find(d=>d.id===id);
 const sus = id => SUSPECTS.find(s=>s.id===id);
+/* ---------------- ilustrace postav ---------------- */
+function avaHTML(p, cls){
+  return `<span class="avatar ${cls||''}" style="background:${p.color}"><img class="ava-img" src="${IMGsrc('char-'+p.id, 'img/char-'+p.id+'.webp')}" alt="" loading="lazy" onerror="this.remove()">${p.ini}</span>`;
+}
+const IMGsrc = (k, fb) => (window.IMG && IMG[k]) || fb;
+function figHTML(p, label, cls, style){
+  return `<div class="figure ${cls||''}" style="${style||''}"><img class="fig-img" src="${IMGsrc('char-'+p.id, 'img/char-'+p.id+'.webp')}" alt=""><div class="shadow"></div><span class="fname">${label}</span></div>`;
+}
 const room = id => ROOMS.find(r=>r.id===id);
 let toastTimer=null;
 function toast(msg, ms=2600){ $toast.textContent=msg; $toast.classList.remove('hidden');
@@ -58,7 +66,7 @@ function showMenu(){ S=null; musicStop();
     <div class="kicker">Krimi párty hra · 2–6 detektivů</div>
     <h1 class="logo">Vražda<br>v kině</h1>
     <p class="tagline">Producent je mrtvý. Šest podezřelých. Jeden vrah.<br>Každý něco skrývá. Pravdu musíš najít ty.</p>
-    <div class="detective-walk">🕵️</div>
+    <div class="detective-walk"><img src="${IMGsrc('char-viktor','img/char-viktor.webp')}" alt=""></div>
   </div>
   <div class="menu-btns">
     <button class="btn gold" onclick="auInit();sfx('click');showSetup(false)">▶ &nbsp;Nová hra</button>
@@ -75,7 +83,7 @@ function showMenu(){ S=null; musicStop();
 function showDetectives(){
   $app.innerHTML = `<h2 class="center" style="color:var(--gold2)">Detektivové</h2>
   ${DETECTIVES.map(d=>`<div class="card"><div style="display:flex;gap:12px;align-items:center">
-    <span class="avatar lg" style="background:${d.color}">${d.ini}</span>
+    ${avaHTML(d,'lg')}
     <div><h3 style="margin:0">${esc(d.name)}</h3><div class="muted">${esc(d.role)}</div></div></div>
     <p class="big" style="margin:8px 0 4px">${esc(d.desc)}</p>
     <div class="muted">${esc(d.strong)} · ${esc(d.weak)}</div>
@@ -154,7 +162,7 @@ function renderSetup(training){
     <label class="lbl">Detektiv</label>
     <div>${DETECTIVES.map(d=>{ const taken = setupPlayers.some((q,j)=>j!==i&&q.detId===d.id);
       return `<button class="pick ${p.detId===d.id?'sel':''} ${taken?'taken':''}" onclick="setupPlayers[${i}].detId='${d.id}';renderSetup(${training})">
-      <span class="avatar" style="background:${d.color}">${d.ini}</span>
+      ${avaHTML(d)}
       <span><span class="nm">${esc(d.name)}</span><br><span class="rl">${esc(d.role)} · ${esc(d.ability)}</span></span></button>`;}).join('')}</div>
   `).join('')}
   ${!training && setupPlayers.length<6 ? `<button class="btn ghost" onclick="setupPlayers.push({name:'',detId:null});renderSetup(false)">＋ Přidat hráče</button>`:''}
@@ -182,9 +190,9 @@ function startGame(training){
 function introSteps(){
   const v=S.variant;
   return [
-   {scene:'scene-menu', who:'Kino Drahomíra · 19:40', text:'Premiéra nového filmu. Foyer svítí, prosecco teče a producent vítá hosty, jako by mu patřil svět. Možná si to myslí naposledy.'},
+   {scene:'scene-story-premiere', who:'Kino Drahomíra · 19:40', text:'Premiéra nového filmu. Foyer svítí, prosecco teče a producent vítá hosty, jako by mu patřil svět. Možná si to myslí naposledy.'},
    {scene:'scene-sal', who:'Kinosál · 20:05', text:'Film začíná. Producent sedí v sedmé řadě a kontroluje každou reakci publika. Za ním, v promítací kabině, se točí cívky osudu.'},
-   {scene:'scene-kabina', who:'Kabina · 21:14', text:'Film se zastavuje. Světla v celém kině na 40 vteřin zhasnou. Když se rozsvítí, producent leží v kabině mrtvý. '+v.introExtra},
+   {scene:'scene-story-body', who:'Kabina · 21:14', text:'Film se zastavuje. Světla v celém kině na 40 vteřin zhasnou. Když se rozsvítí, producent leží v kabině mrtvý. '+v.introExtra},
    {scene:'scene-foyer', who:'Foyer · 21:30', text:'Policie uzavírá kino. Nikdo nesmí odejít. Šest lidí mělo důvod, příležitost — nebo obojí. Vaše vyšetřování začíná.'}];
 }
 function showIntro(step){
@@ -209,7 +217,7 @@ function showBriefing(){
    🤝 Body získáváte za důkazy, úkoly a správnou dedukci. Pomáhejte si — nástěnka i důkazy jsou společné.</p></div>
   <div class="card"><h3>Tým detektivů</h3>
    ${S.players.map(p=>{const d=det(p.detId);return `<div style="display:flex;gap:10px;align-items:center;margin:6px 0">
-     <span class="avatar" style="background:${d.color}">${d.ini}</span><div><b>${esc(p.name)}</b> jako ${esc(d.name)}<br><span class="muted">${esc(d.ability)} — ${esc(d.abilityDesc)}</span></div></div>`;}).join('')}
+     ${avaHTML(d)}<div><b>${esc(p.name)}</b> jako ${esc(d.name)}<br><span class="muted">${esc(d.ability)} — ${esc(d.abilityDesc)}</span></div></div>`;}).join('')}
   </div>
   <button class="btn gold" onclick="sfx('click');${S.training?'showHub()':`passScreen(0,'showHub()')`}">🔎 Začít pátrání</button>`;
   window.scrollTo(0,0);
@@ -223,7 +231,7 @@ function passScreen(playerIdx, nextFn){
     <div style="font-size:54px">📱</div>
     <p class="big">Předej telefon hráči</p>
     <div class="passname">${esc(p.name)}</div>
-    <span class="avatar lg" style="background:${d.color}">${d.ini}</span>
+    ${avaHTML(d,'lg')}
     <p class="muted">${esc(d.name)} · ${esc(d.role)}<br>Ostatní, nedívejte se!</p>
     <button class="btn gold" onclick="sfx('click');${nextFn}">Jsem ${esc(p.name)} — pokračovat</button>
    </div></div>`;
@@ -246,7 +254,7 @@ function navGo(v){ sfx('click'); S.view=v;
   else if(v==='items') showItems(); else if(v==='notebook') showNotebook(); }
 function topBar(){
   const p=cur(), d=det(p.detId);
-  return `<div class="topbar"><span class="avatar" style="background:${d.color}">${d.ini}</span>
+  return `<div class="topbar">${avaHTML(d)}
    <div class="who"><b>${esc(p.name)}</b> <span class="muted">(${esc(d.name)})</span><br>
    <span class="muted">⭐ ${p.points} bodů · 🔎 důkazy ${foundCount()}/11</span></div></div>
    <div class="progress"><i style="width:${foundCount()/11*100}%"></i></div>`;
@@ -261,7 +269,7 @@ function showHub(){
    <p class="big" style="margin:0">Na tahu: <b>${esc(cur().name)}</b>. Vyber místnost a prohledej ji, nebo vyslechni podezřelého. Každá místnost skrývá jeden důkaz — některé chrání úkol.</p></div>
   <div class="grid2">
    ${ROOMS.map(r=>{ const done=!!S.found['ev_'+r.id]; const solved=!r.task||!!S.solved[r.id];
-     return `<button class="btn ${done?'ghost':''}" style="min-height:64px" onclick="enterRoom('${r.id}')">${r.icon} ${esc(r.name)} ${done?'✔':(solved?'':'🔒')}</button>`;}).join('')}
+     return `<button class="btn ${done?'ghost':''}" style="min-height:64px" onclick="enterRoom('${r.id}')"><img class="rthumb" src="${IMGsrc('room-'+r.id, 'img/room-'+r.id+'.webp')}" alt="" loading="lazy"><span>${r.icon} ${esc(r.name)} ${done?'✔':(solved?'':'🔒')}</span></button>`;}).join('')}
   </div>
   <div style="height:10px"></div>
   <button class="btn" onclick="navGo('suspects')">🎭 Vyslechnout podezřelého</button>
@@ -300,7 +308,7 @@ function renderRoom(){
   $app.innerHTML = topBar() + `
   <h2 style="color:var(--gold2);margin:6px 0">${r.icon} ${esc(r.name)}</h2>
   <div class="stage"><div class="scene-bg ${r.scene}"></div><div class="props">${r.props}</div>
-    <div class="figure walk" style="left:${figPos}%"><div class="body" style="background:${det(cur().detId).color}">${det(cur().detId).ini}</div><div class="shadow"></div><span class="fname">${esc(cur().name)}</span></div>
+    ${figHTML(det(cur().detId), esc(cur().name), 'walk big', 'left:'+figPos+'%')}
     ${r.hotspots.map((h,i)=>{ const key=r.id+':'+i; const done=!!S.searched[key];
       return `<button class="hotspot ${done?'done':''}" style="left:${h.x}%;top:${h.y}%" onclick="searchSpot('${r.id}',${i})">${done?'✓':h.icon}</button>`;}).join('')}
     ${hasEv && !evDone ? `<button class="hotspot" style="left:50%;top:58%;border-color:var(--gold)" onclick="evidenceSpot('${r.id}')">🔎</button>`:''}
@@ -496,7 +504,7 @@ function showSuspects(){
   <p class="big">Každý má motiv, alibi i tajemství. Vyslechni je všechny — vrahova výpověď obsahuje lež, kterou vyvrací klíčový důkaz.</p>
   ${SUSPECTS.map(sp=>{ const asked=(S.asked[sp.id]||[]).length; const conf=!!S.confront[sp.id];
     return `<button class="pick" onclick="openSuspect('${sp.id}')">
-     <span class="avatar" style="background:${sp.color}">${sp.ini}</span>
+     ${avaHTML(sp)}
      <span><span class="nm">${esc(sp.name)}</span><br><span class="rl">${esc(sp.role)}</span><br>
      <span class="muted">Otázky: ${asked}/3 ${conf?'· konfrontován(a) ✔':''}</span></span></button>`;}).join('')}
   <button class="btn ghost" onclick="endTurn()">✔ Ukončit tah ${S.training?'':'(předat telefon)'}</button>`
@@ -509,8 +517,8 @@ function renderSuspect(){
   const asked=S.asked[sp.id]||[]; const d=det(cur().detId);
   const hasKey = !!S.found[S.variant.keyEvidence];
   $app.innerHTML = topBar() + `
-  <div class="stage" style="min-height:230px"><div class="scene-bg scene-foyer"></div>
-    <div class="figure" style="left:50%"><div class="body" style="background:${sp.color}">${sp.ini}</div><div class="shadow"></div><span class="fname">${esc(sp.name)}</span></div>
+  <div class="stage" style="min-height:230px"><div class="scene-bg ${S.confront[sp.id]?'scene-story-confront':'scene-foyer'}"></div>
+    ${figHTML(sp, esc(sp.name), '', 'left:50%')}
     <div class="stage-caption">${esc(sp.desc)}</div></div>
   <div id="dialog">
    ${asked.map(qi=>`<div class="bubble me"><span class="who">${esc(cur().name)} (${esc(d.name)})</span>${esc(qs[qi].q)}</div>
@@ -639,7 +647,7 @@ function renderAccuseForm(i){
   <p class="center big">${esc(p.name)}, teď rozhoduješ sám (sama) za sebe.<br><span class="muted">Ostatní hráči se nedívají!</span></p>
   <label class="lbl">Kdo je vrah?</label>
   ${SUSPECTS.map(sp=>`<button class="pick ${accSel.culprit===sp.id?'sel':''}" onclick="accSel.culprit='${sp.id}';renderAccuseForm(${i})">
-    <span class="avatar" style="background:${sp.color}">${sp.ini}</span><span><span class="nm">${esc(sp.name)}</span><br><span class="rl">${esc(sp.role)}</span></span></button>`).join('')}
+    ${avaHTML(sp)}<span><span class="nm">${esc(sp.name)}</span><br><span class="rl">${esc(sp.role)}</span></span></button>`).join('')}
   <label class="lbl">Jaký byl motiv?</label>
   ${v.motives.map(m=>`<button class="pick ${accSel.motive===m.id?'sel':''}" onclick="accSel.motive='${m.id}';renderAccuseForm(${i})"><span class="big">${esc(m.text)}</span></button>`).join('')}
   <label class="lbl">Který důkaz je klíčový?</label>
@@ -671,8 +679,8 @@ function showReveal(){
     localStorage.setItem('vk_archive', JSON.stringify(arch.slice(-30))); }catch(e){}
   musicStop(); sfx('thunder');
   $app.innerHTML = `
-  <div class="stage" style="min-height:250px"><div class="scene-bg scene-kabina"></div>
-    <div class="figure" style="left:50%"><div class="body" style="background:${murderer.color}">${murderer.ini}</div><div class="shadow"></div><span class="fname">${esc(murderer.name)}</span></div>
+  <div class="stage" style="min-height:250px"><div class="scene-bg scene-story-reveal"></div>
+    ${figHTML(murderer, esc(murderer.name), '', 'left:50%')}
     <div class="stage-caption">🚨 <b>Odhalení:</b> vrahem je ${esc(murderer.name)}, ${esc(murderer.role)}!</div></div>
   <div class="bubble"><span class="who">Velitel vyšetřování</span>${esc(v.explanation)}</div>
   <div class="card"><h3>🏆 Konečné pořadí</h3>

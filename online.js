@@ -439,14 +439,14 @@ function renderLobbyRoom(){
     <p class="muted">Po načtení QR kódu se hráčům kód místnosti sám předvyplní — dopíšou jen jméno. Ruční zadání kódu funguje vždy.</p></div>
   <div class="card"><h3>👥 Hráči (${ps.length}/6)</h3>
     ${ps.map(p=>`<div class="prow"><span class="pdot ${isPresent(p)?'on':''}"></span>
-      <span class="avatar" style="background:${p.detId?det(p.detId).color:'#4a4a55'}">${p.detId?det(p.detId).ini:'?'}</span>
+      ${p.detId?avaHTML(det(p.detId)):'<span class="avatar" style="background:#4a4a55">?</span>'}
       <div class="pinfo"><b>${esc(p.name)}</b>${p.key===me.key?' (ty)':''}${p.key===meta.host?' 👑 hostitel':''}<br>
       <span class="muted">${p.detId? esc(det(p.detId).name)+' · '+esc(det(p.detId).role) : 'zatím bez detektiva'}</span></div></div>`).join('')}
   </div>
   <div class="card"><h3>🕵️ Vyber si detektiva</h3>
     ${DETECTIVES.map(d=>{ const takenBy = takenDet[d.id]; const taken = takenBy && takenBy!==me.key;
       return `<button class="pick ${myDet===d.id?'sel':''} ${taken?'taken':''}" onclick="VKOnline.pickDet('${d.id}')">
-      <span class="avatar" style="background:${d.color}">${d.ini}</span>
+      ${avaHTML(d)}
       <span><span class="nm">${esc(d.name)}</span><br><span class="rl">${esc(d.role)} · ${esc(d.ability)}</span>${taken?'<br><span class="muted">obsazený</span>':''}</span></button>`;}).join('')}
   </div>
   <div class="card"><h3>🎭 Režim vraha</h3>
@@ -545,9 +545,9 @@ async function takeHost(){
 function introStepsOnline(){
   const v = variant(); if(!v) return [];
   return [
-   {scene:'scene-menu', who:'Kino Drahomíra · 19:40', text:'Premiéra nového filmu. Foyer svítí, prosecco teče a producent vítá hosty, jako by mu patřil svět. Možná si to myslí naposledy.'},
+   {scene:'scene-story-premiere', who:'Kino Drahomíra · 19:40', text:'Premiéra nového filmu. Foyer svítí, prosecco teče a producent vítá hosty, jako by mu patřil svět. Možná si to myslí naposledy.'},
    {scene:'scene-sal', who:'Kinosál · 20:05', text:'Film začíná. Producent sedí v sedmé řadě a kontroluje každou reakci publika. Za ním, v promítací kabině, se točí cívky osudu.'},
-   {scene:'scene-kabina', who:'Kabina · 21:14', text:'Film se zastavuje. Světla v celém kině na 40 vteřin zhasnou. Když se rozsvítí, producent leží v kabině mrtvý. ' + v.introExtra},
+   {scene:'scene-story-body', who:'Kabina · 21:14', text:'Film se zastavuje. Světla v celém kině na 40 vteřin zhasnou. Když se rozsvítí, producent leží v kabině mrtvý. ' + v.introExtra},
    {scene:'scene-foyer', who:'Foyer · 21:30', text:'Policie uzavírá kino. Nikdo nesmí odejít. Šest lidí mělo důvod, příležitost — nebo obojí. Vaše vyšetřování začíná.'}];
 }
 function renderIntro(){
@@ -589,7 +589,7 @@ function oNavHTML(active){
 function oNav(v){ VKO.ui.view=v; VKO.OT=null; VKO.ui.editing=false; sfx('click'); renderInvestigate(); window.scrollTo(0,0); }
 function oTopBar(){
   const rec = myRec(); const d = det(rec.detId || 'adam');
-  return `<div class="topbar"><span class="avatar" style="background:${d.color}">${d.ini}</span>
+  return `<div class="topbar">${avaHTML(d)}
    <div class="who"><b>${esc(VKO.me.name)}</b> <span class="muted">(${esc(d.name)})</span><br>
    <span class="muted">⭐ ${rec.points||0} bodů · 🔎 důkazy týmu ${claimsCount()}/11</span></div></div>
    <div class="progress"><i style="width:${claimsCount()/11*100}%"></i></div>`;
@@ -630,7 +630,7 @@ function renderOHub(){
    ${ROOMS.map(r=>{
      const cl = VKO.R.claims['ev_'+r.id];
      const solved = !!mySolvedMap()[r.id];
-     return `<button class="btn ${cl?'ghost':''}" style="min-height:64px" onclick="VKOnline.enterRoom('${r.id}')">${r.icon} ${esc(r.name)} ${cl?'✔':(r.task && !solved ?'🔒':'')}</button>`;}).join('')}
+     return `<button class="btn ${cl?'ghost':''}" style="min-height:64px" onclick="VKOnline.enterRoom('${r.id}')"><img class="rthumb" src="${IMGsrc('room-'+r.id, 'img/room-'+r.id+'.webp')}" alt="" loading="lazy"><span>${r.icon} ${esc(r.name)} ${cl?'✔':(r.task && !solved ?'🔒':'')}</span></button>`;}).join('')}
   </div>
   <div style="height:10px"></div>
   <button class="btn" onclick="VKOnline.nav('suspects')">🎭 Vyslechnout podezřelého</button>
@@ -706,7 +706,7 @@ function renderORoom(){
   $app.innerHTML = oTopBar() + `
   <h2 style="color:var(--gold2);margin:6px 0">${r.icon} ${esc(r.name)}</h2>
   <div class="stage"><div class="scene-bg ${r.scene}"></div><div class="props">${r.props}</div>
-    <div class="figure walk" style="left:${figPos}%"><div class="body" style="background:${d.color}">${d.ini}</div><div class="shadow"></div><span class="fname">${esc(VKO.me.name)}</span></div>
+    ${figHTML(d, esc(VKO.me.name), 'walk big', 'left:'+figPos+'%')}
     ${r.hotspots.map((h,i)=>{ const key=rid+':'+i; const done=!!searched[key];
       return `<button class="hotspot ${done?'done':''}" style="left:${h.x}%;top:${h.y}%" onclick="VKOnline.searchSpot('${rid}',${i})">${done?'✓':h.icon}</button>`;}).join('')}
     ${!cl ? `<button class="hotspot" style="left:50%;top:58%;border-color:var(--gold)" onclick="VKOnline.evidenceSpot('${rid}')">🔎</button>`:''}
@@ -929,7 +929,7 @@ function renderOSuspects(){
     const asked = ((myRec().asked||{})[sp.id]||[]).length;
     const conf = !!((myRec().confront||{})[sp.id]);
     return `<button class="pick" onclick="VKOnline.openSuspect('${sp.id}')">
-     <span class="avatar" style="background:${sp.color}">${sp.ini}</span>
+     ${avaHTML(sp)}
      <span><span class="nm">${esc(sp.name)}</span><br><span class="rl">${esc(sp.role)}</span><br>
      <span class="muted">Moje otázky: ${asked}/3 ${conf?'· konfrontován(a) ✔':''}</span></span></button>`;}).join('')}
   <button class="btn ghost" onclick="VKOnline.nav('hub')">← Zpět do vyšetřování</button>`
@@ -944,8 +944,8 @@ function renderOSuspect(){
   const hasKey = !!VKO.R.claims[v.keyEvidence];
   const conf = !!((myRec().confront||{})[sp.id]);
   $app.innerHTML = oTopBar() + `
-  <div class="stage" style="min-height:230px"><div class="scene-bg scene-foyer"></div>
-    <div class="figure" style="left:50%"><div class="body" style="background:${sp.color}">${sp.ini}</div><div class="shadow"></div><span class="fname">${esc(sp.name)}</span></div>
+  <div class="stage" style="min-height:230px"><div class="scene-bg ${conf?'scene-story-confront':'scene-foyer'}"></div>
+    ${figHTML(sp, esc(sp.name), '', 'left:50%')}
     <div class="stage-caption">${esc(sp.desc)}</div></div>
   ${asked.map(qi=>`<div class="bubble me"><span class="who">${esc(VKO.me.name)} (${esc(d.name)})</span>${esc(qs[qi].q)}</div>
     <div class="bubble"><span class="who">${esc(sp.name)}</span>${esc(qs[qi].a)}</div>`).join('')}
@@ -1107,10 +1107,10 @@ function renderAccuse(){
   <label class="lbl">${mode5 ? 'Kdo z hráčů je tajný vrah?' : 'Kdo je vrah?'}</label>
   ${mode5
     ? ps.map(p=>`<button class="pick ${a.culprit===p.key?'sel':''}" onclick="VKOnline.accusePick('culprit','${p.key}')">
-        <span class="avatar" style="background:${det(p.detId||'adam').color}">${det(p.detId||'adam').ini}</span>
+        ${avaHTML(det(p.detId||'adam'))}
         <span><span class="nm">${esc(p.name)}</span><br><span class="rl">${esc(det(p.detId||'adam').name)}</span></span></button>`).join('')
     : SUSPECTS.map(sp=>`<button class="pick ${a.culprit===sp.id?'sel':''}" onclick="VKOnline.accusePick('culprit','${sp.id}')">
-        <span class="avatar" style="background:${sp.color}">${sp.ini}</span><span><span class="nm">${esc(sp.name)}</span><br><span class="rl">${esc(sp.role)}</span></span></button>`).join('')}
+        ${avaHTML(sp)}<span><span class="nm">${esc(sp.name)}</span><br><span class="rl">${esc(sp.role)}</span></span></button>`).join('')}
   <label class="lbl">Jaký byl motiv?</label>
   ${v.motives.map(m=>`<button class="pick ${a.motive===m.id?'sel':''}" onclick="VKOnline.accusePick('motive','${m.id}')"><span class="big">${esc(m.text)}</span></button>`).join('')}
   <label class="lbl">Který důkaz je klíčový?</label>
@@ -1229,8 +1229,8 @@ function renderReveal(){
   }
   const pmRec = mode5 ? ps.find(p=>p.key===sol.playerMurderer) : null;
   $app.innerHTML = `
-  <div class="stage" style="min-height:250px"><div class="scene-bg scene-kabina"></div>
-    <div class="figure" style="left:50%"><div class="body" style="background:${murderer.color}">${murderer.ini}</div><div class="shadow"></div><span class="fname">${esc(murderer.name)}</span></div>
+  <div class="stage" style="min-height:250px"><div class="scene-bg scene-story-reveal"></div>
+    ${figHTML(murderer, esc(murderer.name), '', 'left:50%')}
     <div class="stage-caption">🚨 <b>Odhalení:</b> vrahem z příběhu je ${esc(murderer.name)}, ${esc(murderer.role)}!</div></div>
   ${sol.unverified ? `<div class="card"><p class="big" style="margin:0">ℹ️ Původní hostitel se nevrátil, takže řešení bylo obnoveno ze záložních dat případu a nelze ho ověřit proti zapečetěnému otisku.</p></div>`
     : ver.sol === true ? `<div class="card"><p class="big" style="margin:0">🔒 Řešení je ověřené — souhlasí se zapečetěným otiskem z startu partie. Hostitel ho nemohl cestou změnit.</p></div>`
