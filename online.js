@@ -151,7 +151,7 @@ function watchPrivate(){
   const hoRef = VKO.db.ref('rooms/' + me.code + '/handover/' + me.key);
   const hoCb = hoRef.on('value', snap=>{
     const v = snap.val();
-    if(v && v.vault){ saveVault(v.vault); hoRef.remove().catch(()=>{}); toast('📦 Převzal(a) jsi i zapečetěné řešení případu.'); }
+    if(v && v.vault){ saveVault(v.vault); hoRef.remove().catch(()=>{}); toast('Převzal(a) jsi i zapečetěné řešení případu.'); }
   }, err=>console.warn('Poslech handover selhal', err));
   VKO.detachFns.push(()=>hoRef.off('value', hoCb));
   // hostitel sleduje tokeny kvůli doručování tajných rolí
@@ -196,7 +196,7 @@ function onRoomUpdate(st){
     VKO.lastPhase = meta.phase;
     VKO.OT = null; VKO.ui.editing = false;
     if(meta.phase==='investigate'){ VKO.prevClaims = { ...(VKO.R.claims||{}) }; }
-    renderCurrent(); window.scrollTo(0,0);
+    renderCurrent(); goTop();
     if(meta.phase==='reveal') publishMyAccusation();
     return;
   }
@@ -210,7 +210,7 @@ function notifyEvents(){
       const c = cl[id];
       if(c.by !== VKO.me.key){
         const v = variant(); const ev = v && v.evidence[id.replace('ev_','')];
-        toast('🔎 ' + c.name + ' zajistil(a) důkaz: ' + (ev ? ev.name : id));
+        toast(c.name + ' zajistil(a) důkaz: ' + (ev ? ev.name : id));
       }
     }
   });
@@ -230,7 +230,7 @@ function notifyEvents(){
       VKO.helpSeen[id]=1; showHelpHint(a.fromName);
     }
     if(a.type==='accuseAsk' && VKO.me.isHost && !VKO.helpSeen[id]){
-      VKO.helpSeen[id]=1; toast('⚖️ ' + a.fromName + ' navrhuje zahájit finální obvinění.');
+      VKO.helpSeen[id]=1; toast(a.fromName + ' navrhuje zahájit finální obvinění.');
     }
   });
 }
@@ -243,7 +243,7 @@ async function showOnlineLobby(){
   VKO.inRoom = false; detachAll();
   if(!fbInit()){
     $app.innerHTML = `<h2 class="center" style="color:var(--gold2)">Online hra</h2>
-    <div class="card"><h3>🌐 Online se nepodařilo načíst</h3>
+    <div class="card"><h3>${ic('globe')} Online se nepodařilo načíst</h3>
     <p class="big">Knihovny Firebase se nenačetly — nejspíš právě vypadlo připojení k internetu. Zkontroluj připojení a zkus to znovu.</p></div>
     <button class="btn gold" onclick="VKOnline.showLobby()">↻ Zkusit znovu</button>
     <div style="height:10px"></div>
@@ -256,24 +256,24 @@ async function showOnlineLobby(){
   const lastName = (()=>{ try{ return localStorage.getItem('vk_name')||''; }catch(e){ return ''; } })();
   $app.innerHTML = `<h2 class="center" style="color:var(--gold2)">Online hra — více telefonů</h2>
   ${VKO.authFailed?`<div class="card"><p class="big" style="margin:0">ℹ️ Anonymní přihlášení Firebase zatím není v projektu zapnuté. Hra funguje, ale tajné role chrání jen struktura dat — plnou ochranu zapne až vložení pravidel databáze (návod v README).</p></div>`:''}
-  ${sess?`<div class="card"><h3>📱 Rozehraná partie</h3>
+  ${sess?`<div class="card"><h3>${ic('phone')} Rozehraná partie</h3>
     <p class="big">Máš rozehranou partii v místnosti <b>${esc(sess.code)}</b> jako ${esc(sess.name)}.</p>
     <button class="btn gold" onclick="VKOnline.resume()">↩ Vrátit se do partie ${esc(sess.code)}</button>
     <div style="height:8px"></div>
     <button class="btn small ghost" onclick="VKOnline.forget()">Zapomenout tuto partii</button></div>`:''}
-  <div class="card"><h3>🎬 Založit místnost (hostitel)</h3>
+  <div class="card"><h3>${ic('clapper')} Založit místnost (hostitel)</h3>
     <label class="lbl">Tvoje jméno</label>
     <input type="text" id="oName" maxlength="16" placeholder="Např. Marian" value="${esc(lastName)}">
     <div style="height:10px"></div>
-    <button class="btn gold" onclick="VKOnline.create()">🎬 Založit místnost</button>
+    <button class="btn gold" onclick="VKOnline.create()">${ic('clapper')} Založit místnost</button>
     <p class="muted">Dostaneš 4místný kód a QR kód pro ostatní hráče. Telefon si necháš — hostitel hraje naplno jako ostatní.</p></div>
-  <div class="card"><h3>📲 Připojit se k partii</h3>
+  <div class="card"><h3>${ic('share')} Připojit se k partii</h3>
     <label class="lbl">Kód místnosti od hostitele</label>
     <input type="text" id="oCode" maxlength="4" placeholder="Např. AB12" value="${esc(preCode)}" style="text-transform:uppercase;text-align:center;font-size:26px;letter-spacing:.3em">
     <label class="lbl">Tvoje jméno</label>
     <input type="text" id="oName2" maxlength="16" placeholder="Tvoje jméno" value="${esc(lastName)}">
     <div style="height:10px"></div>
-    <button class="btn" onclick="VKOnline.join()">📲 Připojit telefon</button>
+    <button class="btn" onclick="VKOnline.join()">${ic('share')} Připojit telefon</button>
     ${preCode?`<p class="muted">Kód ${esc(preCode)} je předvyplněný z odkazu hostitele — dopiš jen své jméno.</p>`:''}</div>
   <div class="card"><h3>↩ Návrat z jiného telefonu</h3>
     <p class="big" style="margin-top:0">Ztratil(a) jsi původní telefon nebo prohlížeč? Zadej kód místnosti, své jméno a osobní návratový kód, který ti hra ukázala po připojení.</p>
@@ -286,7 +286,7 @@ async function showOnlineLobby(){
     <div style="height:10px"></div>
     <button class="btn ghost" onclick="VKOnline.rejoin()">↩ Vrátit se do partie</button></div>
   <button class="btn ghost" onclick="showMenu()">← Zpět do menu</button>`;
-  window.scrollTo(0,0);
+  goTop();
 }
 
 async function genCode(){
@@ -411,16 +411,16 @@ function renderCurrent(){
 function playersHeaderHTML(){
   const ps = playerList();
   return `<div class="card" style="padding:10px 14px"><div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
-    ${ps.map(p=>`<span class="chip"><span class="pdot ${isPresent(p)?'on':''}"></span> ${esc(p.name)}${p.key===VKO.me.key?' (ty)':''}${p.key===VKO.R.meta.host?' 👑':''} · ⭐${p.points||0}</span>`).join('')}
+    ${ps.map(p=>`<span class="chip"><span class="pdot ${isPresent(p)?'on':''}"></span> ${esc(p.name)}${p.key===VKO.me.key?' (ty)':''}${p.key===VKO.R.meta.host?' '+ic('crown'):''} · ${ic('star')}${p.points||0}</span>`).join('')}
   </div></div>`;
 }
 function hostStaleBanner(){
   const m = VKO.R.meta; if(!m || VKO.me.isHost) return '';
   if(now() - (m.hostSeen||0) > 60000 && m.phase!=='lobby' && m.phase!=='reveal'){
-    return `<div class="stale-banner"><b>⚠️ Hostitel je přes minutu nedostupný.</b><br>
+    return `<div class="stale-banner"><b>${ic('warn')} Hostitel je přes minutu nedostupný.</b><br>
     <span class="big">Partie může pokračovat — vedení lze převzít. Původní hostitel držel zapečetěné řešení; když se nevrátí, odhalení se obnoví ze záložních dat případu.</span>
     <div style="height:8px"></div>
-    <button class="btn gold" onclick="VKOnline.takeHost()">👑 Převzít vedení partie</button></div>`;
+    <button class="btn gold" onclick="VKOnline.takeHost()">${ic('crown')} Převzít vedení partie</button></div>`;
   }
   return '';
 }
@@ -430,34 +430,34 @@ function renderLobbyRoom(){
   const takenDet = {}; ps.forEach(p=>{ if(p.detId) takenDet[p.detId]=p.key; });
   const myDet = myDetId();
   const allPicked = ps.length>=2 && ps.every(p=>p.detId);
-  $app.innerHTML = `<h2 class="center" style="color:var(--gold2)">🎬 Lobby místnosti</h2>
+  $app.innerHTML = `<h2 class="center" style="color:var(--gold2)">${ic('clapper')} Lobby místnosti</h2>
   <div class="card center"><div class="muted">Kód místnosti — řekni ho ostatním, nebo jim pošli odkaz / QR:</div>
     <div class="roomcode">${esc(me.code)}</div>
     <div class="qrbox" id="qrbox"></div>
     <p class="muted" style="margin:6px 0">${esc(link)}</p>
-    <button class="btn small" onclick="VKOnline.copyLink()">📋 Kopírovat adresu pro hráče</button>
+    <button class="btn small" onclick="VKOnline.copyLink()">${ic('list')} Kopírovat adresu pro hráče</button>
     <p class="muted">Po načtení QR kódu se hráčům kód místnosti sám předvyplní — dopíšou jen jméno. Ruční zadání kódu funguje vždy.</p></div>
-  <div class="card"><h3>👥 Hráči (${ps.length}/6)</h3>
+  <div class="card"><h3>${ic('users')} Hráči (${ps.length}/6)</h3>
     ${ps.map(p=>`<div class="prow"><span class="pdot ${isPresent(p)?'on':''}"></span>
       ${p.detId?avaHTML(det(p.detId)):'<span class="avatar" style="background:#4a4a55">?</span>'}
-      <div class="pinfo"><b>${esc(p.name)}</b>${p.key===me.key?' (ty)':''}${p.key===meta.host?' 👑 hostitel':''}<br>
+      <div class="pinfo"><b>${esc(p.name)}</b>${p.key===me.key?' (ty)':''}${p.key===meta.host?' '+ic('crown')+' hostitel':''}<br>
       <span class="muted">${p.detId? esc(det(p.detId).name)+' · '+esc(det(p.detId).role) : 'zatím bez detektiva'}</span></div></div>`).join('')}
   </div>
-  <div class="card"><h3>🕵️ Vyber si detektiva</h3>
+  <div class="card"><h3>${ic('detective')} Vyber si detektiva</h3>
     ${DETECTIVES.map(d=>{ const takenBy = takenDet[d.id]; const taken = takenBy && takenBy!==me.key;
       return `<button class="pick ${myDet===d.id?'sel':''} ${taken?'taken':''}" onclick="VKOnline.pickDet('${d.id}')">
       ${avaHTML(d)}
       <span><span class="nm">${esc(d.name)}</span><br><span class="rl">${esc(d.role)} · ${esc(d.ability)}</span>${taken?'<br><span class="muted">obsazený</span>':''}</span></button>`;}).join('')}
   </div>
-  <div class="card"><h3>🎭 Režim vraha</h3>
+  <div class="card"><h3>${ic('masks')} Režim vraha</h3>
     <p class="big" style="margin:0">${ps.length>=5
       ? '<b>5–6 hráčů:</b> jeden z vás dostane tajnou roli vraha — uvidí ji jen na svém telefonu. Ostatní ho musí odhalit obviněním na konci.'
       : '<b>2–4 hráči:</b> všichni jste detektivové. Vrah je jeden z šesti podezřelých v kině a z důkazů ho lze logicky odvodit.'}</p></div>
-  <div class="card"><h3>🔑 Tvůj návratový kód</h3>
+  <div class="card"><h3>${ic('key')} Tvůj návratový kód</h3>
     <p class="big" style="margin:0">Kdyby se ti stránka během hry znovu načetla, vrátíš se automaticky. Z jiného telefonu se vrátíš jménem a tímto kódem: <b style="font-size:24px;letter-spacing:.3em">${esc(me.rc)}</b> — zapamatuj si ho.</p></div>
-  ${VKO.tkFailed?`<div class="card"><p class="big" style="margin:0">⚠️ Databáze odmítla zápis tajného tokenu — máš vložená pravidla bez zapnutého anonymního přihlášení Firebase. Tajné role teď chrání jen aplikace. Návod je v README.</p></div>`:''}
+  ${VKO.tkFailed?`<div class="card"><p class="big" style="margin:0">${ic('warn')} Databáze odmítla zápis tajného tokenu — máš vložená pravidla bez zapnutého anonymního přihlášení Firebase. Tajné role teď chrání jen aplikace. Návod je v README.</p></div>`:''}
   ${me.isHost
-    ? `<button class="btn gold" ${allPicked?'':'disabled'} onclick="VKOnline.start()">🎬 Spustit partii</button>
+    ? `<button class="btn gold" ${allPicked?'':'disabled'} onclick="VKOnline.start()">${ic('clapper')} Spustit partii</button>
        ${!allPicked?'<p class="kbd-hint">Start se odemkne, až budou v místnosti aspoň 2 hráči a každý bude mít vybraného detektiva.</p>':''}`
     : `<div class="card center big">Čeká se na hostitele, až spustí partii…</div>`}
   <div style="height:10px"></div>
@@ -469,7 +469,7 @@ function renderLobbyRoom(){
     if(typeof QRCode !== 'undefined'){ try{ new QRCode(qb, { text: link, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M }); }catch(e){ qb.innerHTML=''; } }
     if(!qb.innerHTML) qb.innerHTML = '<p style="color:#241708;font-size:15px;margin:0">QR kód se nenačetl — pošli hráčům odkaz výše.</p>';
   }
-  window.scrollTo(0,0);
+  goTop();
 }
 function copyLink(){
   const link = joinLink(VKO.me.code);
@@ -536,7 +536,7 @@ async function takeHost(){
   });
   if(res.committed){
     VKO.me.isHost = true; saveSession();
-    toast('👑 Převzal(a) jsi vedení partie.');
+    toast('Převzal(a) jsi vedení partie.');
     watchPrivate();
   } else toast('Hostitel je aktivní — převzetí není potřeba.');
 }
@@ -561,7 +561,7 @@ function renderIntro(){
     <div class="stage-caption"><b>${esc(st.who)}</b></div></div>
   <div class="bubble"><span class="who">Vypravěč</span>${esc(st.text)}</div>
   ${isHost
-    ? `<button class="btn gold" onclick="VKOnline.introNext()">${step===steps.length-1?'🔎 Do briefingu — začít pátrání':'Pokračovat ▶ (všichni sledují)'}</button>`
+    ? `<button class="btn gold" onclick="VKOnline.introNext()">${step===steps.length-1?ic('search')+' Do briefingu — začít pátrání':'Pokračovat ▶ (všichni sledují)'}</button>`
     : `<div class="card center big">Scénu posouvá hostitel — sleduj ji na svém telefonu, nikam neklikej.</div>`}
   <p class="kbd-hint">Scéna ${step+1} / ${steps.length} · vidí ji všichni hráči najednou</p>
   ${hostStaleBanner()}
@@ -583,21 +583,21 @@ async function introNext(){
 function mySolvedMap(){ return myRec().solved || {}; }
 function mySearchedMap(){ return myRec().searched || {}; }
 function oNavHTML(active){
-  const tabs=[['hub','🏠','Hra'],['board','📌','Důkazy'],['suspects','🎭','Podezřelí'],['items','🎒','Inventář'],['notebook','📓','Zápisník']];
-  return `<div class="bottomnav">${tabs.map(t=>`<button class="${active===t[0]?'on':''}" onclick="VKOnline.nav('${t[0]}')"><span class="ic">${t[1]}</span>${t[2]}</button>`).join('')}</div>`;
+  const tabs=[['hub','home','Hra'],['board','pin','Důkazy'],['suspects','masks','Podezřelí'],['items','case','Inventář'],['notebook','notebook','Zápisník']];
+  return `<div class="bottomnav">${tabs.map(t=>`<button class="${active===t[0]?'on':''}" onclick="VKOnline.nav('${t[0]}')"><span class="ic">${ic(t[1])}</span>${t[2]}</button>`).join('')}</div>`;
 }
-function oNav(v){ VKO.ui.view=v; VKO.OT=null; VKO.ui.editing=false; sfx('click'); renderInvestigate(); window.scrollTo(0,0); }
+function oNav(v){ VKO.ui.view=v; VKO.OT=null; VKO.ui.editing=false; sfx('click'); renderInvestigate(); goTop(); }
 function oTopBar(){
   const rec = myRec(); const d = det(rec.detId || 'adam');
   return `<div class="topbar">${avaHTML(d)}
    <div class="who"><b>${esc(VKO.me.name)}</b> <span class="muted">(${esc(d.name)})</span><br>
-   <span class="muted">⭐ ${rec.points||0} bodů · 🔎 důkazy týmu ${claimsCount()}/11</span></div></div>
+   <span class="muted">${ic('star')} ${rec.points||0} bodů · ${ic('search')} důkazy týmu ${claimsCount()}/11</span></div></div>
    <div class="progress"><i style="width:${claimsCount()/11*100}%"></i></div>`;
 }
 function roleCardHTML(){
   if(!VKO.R.meta.pCount || VKO.R.meta.pCount < 5 || !VKO.myRole) return '';
   const murderer = VKO.myRole === 'murderer';
-  return `<div class="rolecard"><div style="font-size:34px">${murderer?'🗡️':'🛡️'}</div>
+  return `<div class="rolecard"><div class="bigicon sm">${murderer?ic('dagger'):ic('shield')}</div>
    <p class="big" style="margin:4px 0"><b>${murderer ? 'Tvoje tajná role: VRAH' : 'Tvoje tajná role: DETEKTIV'}</b></p>
    <p class="muted" style="margin:0">${murderer
      ? 'Hraješ s ostatními jako detektiv, ale tajně maříš vyšetřování. Když tě na konci nikdo správně neobviní, vyhráváš. Tvoji roli vidí jen tvůj telefon.'
@@ -623,24 +623,24 @@ function renderOHub(){
   ${hostStaleBanner()}
   <div class="card"><h3>Vyšetřování — ${esc(variant().title)}</h3>
    <p class="big" style="margin:0">Každý pátrá <b>sám na svém telefonu</b> — nemusíš na nikoho čekat. Důkazy jsou společné: co zajistí jeden, vidí celý tým. Jedinečný důkaz ale získá jen první z vás.</p></div>
-  ${asks.length?`<div class="card"><h3>🆘 Prosby o pomoc</h3>
-   ${asks.map(([id,a])=>`<div class="feeditem">🆘 <b>${esc(a.fromName)}</b> prosí o pomoc při pátrání.
-     ${a.from!==VKO.me.key?`<button class="btn small" style="margin-top:6px" onclick="VKOnline.helpGive('${id}','${a.from}')">💡 Poradit (+20 b. za spolupráci)</button>`:''}</div>`).join('')}</div>`:''}
+  ${asks.length?`<div class="card"><h3>${ic('sos')} Prosby o pomoc</h3>
+   ${asks.map(([id,a])=>`<div class="feeditem">${ic('sos')} <b>${esc(a.fromName)}</b> prosí o pomoc při pátrání.
+     ${a.from!==VKO.me.key?`<button class="btn small" style="margin-top:6px" onclick="VKOnline.helpGive('${id}','${a.from}')">${ic('idea')} Poradit (+20 b. za spolupráci)</button>`:''}</div>`).join('')}</div>`:''}
   <div class="grid2">
    ${ROOMS.map(r=>{
      const cl = VKO.R.claims['ev_'+r.id];
      const solved = !!mySolvedMap()[r.id];
-     return `<button class="btn ${cl?'ghost':''}" style="min-height:64px" onclick="VKOnline.enterRoom('${r.id}')"><img class="rthumb" src="${IMGsrc('room-'+r.id, 'img/room-'+r.id+'.webp')}" alt="" loading="lazy"><span>${r.icon} ${esc(r.name)} ${cl?'✔':(r.task && !solved ?'🔒':'')}</span></button>`;}).join('')}
+     return `<button class="btn ${cl?'ghost':''}" style="min-height:64px" onclick="VKOnline.enterRoom('${r.id}')"><img class="rthumb" src="${IMGsrc('room-'+r.id, 'img/room-'+r.id+'.webp')}" alt="" loading="lazy"><span>${ic(iconFor(r.icon))} ${esc(r.name)} ${cl?ic('check'):(r.task && !solved ?ic('lock'):'')}</span></button>`;}).join('')}
   </div>
   <div style="height:10px"></div>
-  <button class="btn" onclick="VKOnline.nav('suspects')">🎭 Vyslechnout podezřelého</button>
+  <button class="btn" onclick="VKOnline.nav('suspects')">${ic('masks')} Vyslechnout podezřelého</button>
   <div style="height:10px"></div>
-  <button class="btn ghost" onclick="VKOnline.helpAsk()">🆘 Požádat tým o pomoc</button>
+  <button class="btn ghost" onclick="VKOnline.helpAsk()">${ic('sos')} Požádat tým o pomoc</button>
   <div style="height:10px"></div>
-  <button class="btn ghost" onclick="VKOnline.hint()">🧭 Zeptat se velitele vyšetřování</button>
+  <button class="btn ghost" onclick="VKOnline.hint()">${ic('compass')} Zeptat se velitele vyšetřování</button>
   ${canAccuse?`<div style="height:10px"></div>` + (VKO.me.isHost
-    ? `<button class="btn gold" onclick="VKOnline.startAccuse()">⚖️ Zahájit finální obvinění</button>`
-    : `<button class="btn gold" onclick="VKOnline.askAccuse()">⚖️ Navrhnout finální obvinění</button>`)
+    ? `<button class="btn gold" onclick="VKOnline.startAccuse()">${ic('scales')} Zahájit finální obvinění</button>`
+    : `<button class="btn gold" onclick="VKOnline.askAccuse()">${ic('scales')} Navrhnout finální obvinění</button>`)
     : `<p class="kbd-hint">Finální obvinění se odemkne po zajištění aspoň 5 důkazů (teď ${claimsCount()}/11).</p>`}
   <div style="height:10px"></div>
   <button class="btn ghost" onclick="VKOnline.leave(false)">← Zpět do menu (partie běží dál)</button>`
@@ -671,7 +671,7 @@ function commanderHint(){
   toast(msg, 5200);
 }
 function showHelpHint(fromName){
-  toast('💡 ' + fromName + ' ti poradil(a): ' + commanderHintText(), 5600);
+  toast(fromName + ' ti poradil(a): ' + commanderHintText(), 5600);
 }
 function helpAsk(){
   pushAction({ type:'helpAsk', text: VKO.me.name + ' prosí tým o pomoc.' });
@@ -682,7 +682,7 @@ async function helpGive(actionId, toKey){
   const toRec = (VKO.R.players||{})[toKey] || {};
   pushAction({ type:'helpGive', to: toKey, text: VKO.me.name + ' poradil(a) hráči ' + (toRec.name||'') + '.' });
   addPoints(20);
-  toast('💡 Rada odeslána (+20 bodů za spolupráci).');
+  toast('Rada odeslána (+20 bodů za spolupráci).');
   sfx('good');
 }
 function askAccuse(){ pushAction({ type:'accuseAsk', text: VKO.me.name + ' navrhuje finální obvinění.' }); toast('Návrh odeslán hostiteli.'); }
@@ -694,7 +694,7 @@ async function startAccuse(){
 
 /* ---------------- místnost (online) ---------------- */
 let oRoomMsg = null;
-function enterRoom(rid){ VKO.ui.roomId = rid; VKO.ui.view = 'room'; oRoomMsg = null; renderInvestigate(); window.scrollTo(0,0); }
+function enterRoom(rid){ VKO.ui.roomId = rid; VKO.ui.view = 'room'; oRoomMsg = null; renderInvestigate(); goTop(); }
 function renderORoom(){
   const rid = VKO.ui.roomId; const r = room(rid); const v = variant();
   const cl = VKO.R.claims['ev_'+rid];
@@ -704,19 +704,19 @@ function renderORoom(){
   const figPos = 18 + (Object.keys(searched).filter(k=>k.startsWith(rid)).length*14)%60;
   const d = det(myDetId() || 'adam');
   $app.innerHTML = oTopBar() + `
-  <h2 style="color:var(--gold2);margin:6px 0">${r.icon} ${esc(r.name)}</h2>
+  <h2 style="color:var(--gold2);margin:6px 0">${ic(iconFor(r.icon))} ${esc(r.name)}</h2>
   <div class="stage"><div class="scene-bg ${r.scene}"></div><div class="props">${r.props}</div>
     ${figHTML(d, esc(VKO.me.name), 'walk big', 'left:'+figPos+'%')}
     ${r.hotspots.map((h,i)=>{ const key=rid+':'+i; const done=!!searched[key];
-      return `<button class="hotspot ${done?'done':''}" style="left:${h.x}%;top:${h.y}%" onclick="VKOnline.searchSpot('${rid}',${i})">${done?'✓':h.icon}</button>`;}).join('')}
-    ${!cl ? `<button class="hotspot" style="left:50%;top:58%;border-color:var(--gold)" onclick="VKOnline.evidenceSpot('${rid}')">🔎</button>`:''}
-    ${cl ? `<div class="stage-caption">✔ Důkaz zde zajistil(a) <b>${esc(cl.name)}</b>: <b>${esc(v.evidence[rid].name)}</b></div>`
+      return `<button class="hotspot ${done?'done':''}" style="left:${h.x}%;top:${h.y}%" onclick="VKOnline.searchSpot('${rid}',${i})">${done?ic('check'):ic(iconFor(h.icon))}</button>`;}).join('')}
+    ${!cl ? `<button class="hotspot" style="left:50%;top:58%;border-color:var(--gold)" onclick="VKOnline.evidenceSpot('${rid}')">${ic('search')}</button>`:''}
+    ${cl ? `<div class="stage-caption">${ic('check')} Důkaz zde zajistil(a) <b>${esc(cl.name)}</b>: <b>${esc(v.evidence[rid].name)}</b></div>`
          : `<div class="stage-caption">${esc(r.desc)} Klepni na místa a prohledej je.${taskLocked?' Důkaz chrání úkol — vyřeš ho tlačítkem dole.':''}</div>`}
   </div>
   ${oRoomMsg?`<div class="bubble"><span class="who">Poznámka detektiva</span>${esc(oRoomMsg)}</div>`:''}
-  ${taskLocked?`<button class="btn gold" onclick="VKOnline.startTask('${rid}')">🧩 Úkol: ${esc(r.task.title)}</button><div style="height:10px"></div>`:''}
-  ${r.task && solved?`<p class="center muted">✔ Úkol této místnosti máš splněný.</p>`:''}
-  <button class="btn ghost" onclick="VKOnline.secretSpot('${rid}')">🤫 Tajemství místnosti</button>
+  ${taskLocked?`<button class="btn gold" onclick="VKOnline.startTask('${rid}')">${ic('puzzle')} Úkol: ${esc(r.task.title)}</button><div style="height:10px"></div>`:''}
+  ${r.task && solved?`<p class="center muted">${ic('check')} Úkol této místnosti máš splněný.</p>`:''}
+  <button class="btn ghost" onclick="VKOnline.secretSpot('${rid}')">${ic('secret')} Tajemství místnosti</button>
   <div style="height:10px"></div>
   <button class="btn" onclick="VKOnline.nav('hub')">← Zpět na mapu kina</button>`
   + oNavHTML('hub');
@@ -762,9 +762,9 @@ function showTwistOverlay(){
   const t = variant().twist;
   const el = document.createElement('div');
   el.className = 'modal'; el.id = 'twistModal';
-  el.innerHTML = `<div class="box"><h2 class="center" style="color:var(--gold2)">🎞️ ${esc(t.title)}</h2>
+  el.innerHTML = `<div class="box"><h2 class="center" style="color:var(--gold2)">${ic('film')} ${esc(t.title)}</h2>
    ${t.lines.map(l=>`<div class="bubble"><span class="who">Záznam</span>${esc(l)}</div>`).join('')}
-   <div class="card"><p class="big" style="margin:0">🧭 ${esc(t.hint)}</p></div>
+   <div class="card"><p class="big" style="margin:0">${ic('compass')} ${esc(t.hint)}</p></div>
    <button class="btn gold" onclick="document.getElementById('twistModal').remove()">Pokračovat v pátrání ▶</button></div>`;
   document.body.appendChild(el);
   sfx('thunder');
@@ -788,12 +788,12 @@ function startOTask(rid){
 }
 function oTaskShell(inner){
   const T = VKO.OT; const r = room(T.rid); const t = r.task;
-  $app.innerHTML = oTopBar() + `<h2 style="color:var(--gold2)">🧩 ${esc(t.title)}</h2>
+  $app.innerHTML = oTopBar() + `<h2 style="color:var(--gold2)">${ic('puzzle')} ${esc(t.title)}</h2>
   <div class="card"><p class="big" style="margin:0">${esc(t.intro)}</p></div>
   ${T.msg?`<div class="bubble"><span class="who">Detektiv</span>${esc(T.msg)}</div>`:''}
-  ${inner}
+  <div class="mgw mgw-${T.type}">${inner}</div>
   <button class="btn ghost" onclick="VKOnline.taskExit()">← Zpět do místnosti</button>` + oNavHTML('hub');
-  window.scrollTo(0,0);
+  goTop();
 }
 function taskExit(){ VKO.OT = null; VKO.ui.editing = false; renderORoom(); if(VKO.pendingTwist){ VKO.pendingTwist=false; VKO.twistSeen=true; setTimeout(showTwistOverlay, 300); } }
 async function oTaskDone(){
@@ -803,7 +803,7 @@ async function oTaskDone(){
   addPoints(pts); sfx('good');
   pushAction({ type:'note', text: VKO.me.name + ' splnil(a) úkol v místnosti ' + room(rid).name + '.' });
   VKO.OT = null; VKO.ui.editing = false;
-  oRoomMsg = 'Úkol splněn (+' + pts + ' bodů)! Teď můžeš zajistit důkaz — klepni na 🔎 ve scéně.';
+  oRoomMsg = 'Úkol splněn (+' + pts + ' bodů)! Teď můžeš zajistit důkaz — klepni na lupu ve scéně.';
   renderORoom();
   if(VKO.pendingTwist){ VKO.pendingTwist=false; VKO.twistSeen=true; setTimeout(showTwistOverlay, 400); }
 }
@@ -819,7 +819,7 @@ function renderOTask(){
   }
   if(T.type==='lock'){
     oTaskShell(`<div class="wheel"><input type="text" id="olockcode" inputmode="numeric" maxlength="3" placeholder="•••" style="text-align:center;font-size:30px;max-width:170px"></div>
-    <button class="btn gold" onclick="VKOnline.lockCheck()">🔓 Odemknout</button>`);
+    <button class="btn gold" onclick="VKOnline.lockCheck()">${ic('unlock')} Odemknout</button>`);
   }
   if(T.type==='pairs'){
     oTaskShell(`<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div class="paircol">
@@ -831,17 +831,17 @@ function renderOTask(){
   }
   if(T.type==='order'){
     if(!T.display) T.display = t.items.map((x,i)=>i).sort(()=>Math.random()-0.5);
-    oTaskShell(`${T.display.map(i=>`<button class="btn ${T.progress>i?'ghost':''}" style="margin:6px 0" ${T.progress>i?'disabled':''} onclick="VKOnline.orderTap(${i})">${T.progress>i?'✔ ':''}${esc(t.items[i])}</button>`).join('')}
+    oTaskShell(`${T.display.map(i=>`<button class="btn ${T.progress>i?'ghost':''}" style="margin:6px 0" ${T.progress>i?'disabled':''} onclick="VKOnline.orderTap(${i})">${T.progress>i?ic('check')+' ':''}${esc(t.items[i])}</button>`).join('')}
     <p class="center big">Správně zařazeno: ${T.progress} / ${t.items.length}</p>`);
   }
   if(T.type==='memory'){
-    const pads = [['🎞️','#7e2233'],['📽️','#31517d'],['🍿','#d9a441'],['🎟️','#5d7d31']];
-    oTaskShell(`<div class="pads">${pads.map((p,i)=>`<button class="pad" id="opad${i}" style="background:${p[1]}" onclick="VKOnline.padTap(${i})">${p[0]}</button>`).join('')}</div>
+    const pads = [['film','#7e2233'],['projector','#31517d'],['popcorn','#d9a441'],['ticket','#5d7d31']];
+    oTaskShell(`<div class="pads">${pads.map((p,i)=>`<button class="pad" id="opad${i}" style="background:${p[1]}" onclick="VKOnline.padTap(${i})">${ic(p[0])}</button>`).join('')}</div>
     <p class="center big">${T.phase==='show' ? 'Sleduj pořadí…' : 'Teď ty: ' + T.input.length + ' / ' + T.seq.length}</p>
-    ${T.phase==='input' ? '<button class="btn ghost" onclick="VKOnline.playSeq()">↻ Zobrazit sekvenci znovu</button>' : ''}`);
+    ${T.phase==='input' ? '<button class="btn ghost" onclick="VKOnline.playSeq()">'+ic('refresh')+' Zobrazit sekvenci znovu</button>' : ''}`);
   }
   if(T.type==='grid'){
-    oTaskShell(`<div class="mg-grid">${Array.from({length:t.cells},(_,i)=>`<button class="mg-cell ${T.open[i]?'open':''} ${i===t.target && T.open[i]?'hit':''}" onclick="VKOnline.gridTap(${i})">${T.open[i] ? (i===t.target ? '🧾' : '✕') : '🗄️'}</button>`).join('')}</div>
+    oTaskShell(`<div class="mg-grid">${Array.from({length:t.cells},(_,i)=>`<button class="mg-cell ${T.open[i]?'open':''} ${i===t.target && T.open[i]?'hit':''}" onclick="VKOnline.gridTap(${i})">${T.open[i] ? (i===t.target ? ic('receipt') : ic('x')) : ic('cabinet')}</button>`).join('')}</div>
     <p class="center big">Otevřeno skříněk: ${Object.keys(T.open).length}</p>`);
   }
   if(T.type==='cipher'){
@@ -850,19 +850,19 @@ function renderOTask(){
      <div class="muted" style="margin-top:10px">Tvůj pokus o rozluštění</div><div style="font-size:32px;letter-spacing:6px;color:var(--gold2)"><b>${dec}</b></div></div>
     <div class="wheel"><button onclick="VKOnline.cipherMove(-1)">−</button><div class="num">${T.guess}</div><button onclick="VKOnline.cipherMove(1)">＋</button></div>
     <p class="center muted">Posun Caesarovy šifry</p>
-    ${dec===t.plain ? '<button class="btn gold" onclick="VKOnline.taskDoneBtn()">✔ Slovo dává smysl — pokračovat</button>' : ''}`);
+    ${dec===t.plain ? '<button class="btn gold" onclick="VKOnline.taskDoneBtn()">'+ic('check')+' Slovo dává smysl — pokračovat</button>' : ''}`);
   }
   if(T.type==='tiles'){
-    oTaskShell(`<div class="tiles">${t.order.map(n=>`<button class="tile" style="background:${['#7e2233','#31517d','#5d7d31','#d9a441','#6d3a7d','#3f6d6a'][n-1]}" onclick="VKOnline.tileTap(${n})">${T.progress>=n ? '✔' : n}</button>`).join('')}</div>
+    oTaskShell(`<div class="tiles">${t.order.map(n=>`<button class="tile" style="background:${['#7e2233','#31517d','#5d7d31','#d9a441','#6d3a7d','#3f6d6a'][n-1]}" onclick="VKOnline.tileTap(${n})">${T.progress>=n ? ic('check') : n}</button>`).join('')}</div>
     <p class="center big">Složeno dílků: ${T.progress} / 6</p>`);
   }
   if(T.type==='switches'){
-    oTaskShell(`<div class="switchrow">${T.state.map((s,i)=>`<button class="sw ${s?'on':''}" onclick="VKOsetSw(${i})">${s?'ZAP':'VYP'}<br>⚡</button>`).join('')}</div>
-    <button class="btn gold" onclick="VKOnline.switchCheck()">✔ Potvrdit nastavení</button>`);
+    oTaskShell(`<div class="switchrow">${T.state.map((s,i)=>`<button class="sw ${s?'on':''}" onclick="VKOsetSw(${i})">${s?'ZAP':'VYP'}<br>${ic('bolt')}</button>`).join('')}</div>
+    <button class="btn gold" onclick="VKOnline.switchCheck()">${ic('check')} Potvrdit nastavení</button>`);
   }
   if(T.type==='contradiction'){
     oTaskShell(`${t.options.map((o,i)=>`<button class="btn ${T.sel===i?'gold':'ghost'}" style="margin:6px 0" onclick="VKOnline.contraSel(${i})">${esc(o)}</button>`).join('')}
-    <button class="btn gold" onclick="VKOnline.contraCheck()" ${T.sel==null?'disabled':''}>✔ Označit lež</button>`);
+    <button class="btn gold" onclick="VKOnline.contraCheck()" ${T.sel==null?'disabled':''}>${ic('check')} Označit lež</button>`);
   }
 }
 window.VKOsetSw = function(i){ const T = VKO.OT; if(!T) return; T.state[i] = T.state[i] ? 0 : 1; renderOTask(); };
@@ -923,7 +923,7 @@ function oPadTap(i){ const T = VKO.OT; if(!T || T.phase!=='input') return;
 
 /* ---------------- výslechy (online) ---------------- */
 function renderOSuspects(){
-  $app.innerHTML = oTopBar() + `<h2 style="color:var(--gold2)">🎭 Podezřelí</h2>
+  $app.innerHTML = oTopBar() + `<h2 style="color:var(--gold2)">${ic('masks')} Podezřelí</h2>
   <p class="big">Každý má motiv, alibi i tajemství. Vrahova výpověď obsahuje lež, kterou vyvrací klíčový důkaz. Výslechy vede každý sám na svém telefonu.</p>
   ${SUSPECTS.map(sp=>{
     const asked = ((myRec().asked||{})[sp.id]||[]).length;
@@ -931,7 +931,7 @@ function renderOSuspects(){
     return `<button class="pick" onclick="VKOnline.openSuspect('${sp.id}')">
      ${avaHTML(sp)}
      <span><span class="nm">${esc(sp.name)}</span><br><span class="rl">${esc(sp.role)}</span><br>
-     <span class="muted">Moje otázky: ${asked}/3 ${conf?'· konfrontován(a) ✔':''}</span></span></button>`;}).join('')}
+     <span class="muted">Moje otázky: ${asked}/3 ${conf?'· konfrontován(a) '+ic('check'): ''}</span></span></button>`;}).join('')}
   <button class="btn ghost" onclick="VKOnline.nav('hub')">← Zpět do vyšetřování</button>`
   + oNavHTML('suspects');
 }
@@ -949,10 +949,10 @@ function renderOSuspect(){
     <div class="stage-caption">${esc(sp.desc)}</div></div>
   ${asked.map(qi=>`<div class="bubble me"><span class="who">${esc(VKO.me.name)} (${esc(d.name)})</span>${esc(qs[qi].q)}</div>
     <div class="bubble"><span class="who">${esc(sp.name)}</span>${esc(qs[qi].a)}</div>`).join('')}
-  ${qs.map((q,qi)=> asked.includes(qi) ? '' : `<button class="btn" style="margin:6px 0" onclick="VKOnline.askQ(${qi})">💬 ${esc(q.q)}</button>`).join('')}
-  ${asked.length>=3 && !conf && hasKey ? `<button class="btn gold" onclick="VKOnline.confront('${sp.id}')">⚖️ Konfrontovat s klíčovým důkazem</button>` : ''}
+  ${qs.map((q,qi)=> asked.includes(qi) ? '' : `<button class="btn" style="margin:6px 0" onclick="VKOnline.askQ(${qi})">${ic('chat')} ${esc(q.q)}</button>`).join('')}
+  ${asked.length>=3 && !conf && hasKey ? `<button class="btn gold" onclick="VKOnline.confront('${sp.id}')">${ic('scales')} Konfrontovat s klíčovým důkazem</button>` : ''}
   ${asked.length>=3 && !hasKey ? `<p class="center muted">Konfrontace se odemkne, až tým zajistí klíčový důkaz případu.</p>` : ''}
-  ${d.id==='nina' && (myRec().ninaUsed||0)<2 ? `<button class="btn ghost" onclick="VKOnline.nina('${sp.id}')">🔮 Detektor lži (zbývá ${2-(myRec().ninaUsed||0)}×)</button>` : ''}
+  ${d.id==='nina' && (myRec().ninaUsed||0)<2 ? `<button class="btn ghost" onclick="VKOnline.nina('${sp.id}')">${ic('eye')} Detektor lži (zbývá ${2-(myRec().ninaUsed||0)}×)</button>` : ''}
   ${conf ? `<div class="bubble"><span class="who">Konfrontace</span>${esc(v.confront[sp.id])}</div>` : ''}
   <div style="height:10px"></div>
   <button class="btn ghost" onclick="VKOnline.nav('suspects')">← Zpět na podezřelé</button>`
@@ -993,10 +993,10 @@ async function confrontOnline(sid){
 function renderOItems(){
   const ids = Object.keys(VKO.R.claims||{});
   const v = variant();
-  $app.innerHTML = oTopBar() + `<h2 style="color:var(--gold2)">🎒 Inventář — týmové důkazy</h2>
+  $app.innerHTML = oTopBar() + `<h2 style="color:var(--gold2)">${ic('case')} Inventář — týmové důkazy</h2>
   ${ids.length ? ids.map(id=>{
     const rid = id.replace('ev_',''); const ev = v.evidence[rid]; const c = VKO.R.claims[id];
-    return `<div class="card"><h3>${ev.icon} ${esc(ev.name)} ${ev.key?'<span class="chip">klíčová stopa</span>':''}</h3>
+    return `<div class="card"><h3>${ic(iconFor(ev.icon))} ${esc(ev.name)} ${ev.key?'<span class="chip">klíčová stopa</span>':''}</h3>
     <p class="big" style="margin:0">${esc(ev.desc)}</p><div class="muted">Místo nálezu: ${esc(room(rid).name)} · zajistil(a) ${esc(c.name)}</div></div>`;}).join('')
    : '<div class="card big center">Zatím prázdno. Důkazy čekají v místnostech kina — první, kdo je zajistí, je má pro celý tým.</div>'}
   <button class="btn ghost" onclick="VKOnline.nav('hub')">← Zpět do vyšetřování</button>` + oNavHTML('items');
@@ -1014,11 +1014,11 @@ function renderOBoard(){
   const lines = links.map(l=>{ const a = pos[l.a], b = pos[l.b]; if(!a || !b) return '';
     return `<line x1="${a[0]+15}" y1="${a[1]+9}" x2="${b[0]+15}" y2="${b[1]+9}" stroke="#c21740" stroke-width="0.8"/>`; }).join('');
   const sel = VKO.ui.boardSel;
-  $app.innerHTML = oTopBar() + `<h2 style="color:var(--gold2)">📌 Důkazní nástěnka týmu</h2>
+  $app.innerHTML = oTopBar() + `<h2 style="color:var(--gold2)">${ic('pin')} Důkazní nástěnka týmu</h2>
   <p class="big">Společná pro všechny telefony. Klepni na dvě karty a propoj je červeným provázkem. V detailu karty přiřadíš důkaz podezřelému.</p>
   ${ids.length ? `<div class="board"><svg viewBox="0 0 100 100" preserveAspectRatio="none">${lines}</svg>
     ${ids.map(id=>{ const ev = v.evidence[id.replace('ev_','')]; const p = pos[id];
-      return `<div class="bcard ${sel===id?'sel':''}" style="left:${p[0]}%;top:${p[1]}%" onclick="VKOnline.boardTap('${id}')"><span class="pin"></span><b>${ev.icon} ${esc(ev.name)}</b>${esc(ev.desc.slice(0,60))}…${assign[id]?`<span class="tag">${esc(sus(assign[id]).name)}</span>`:''}</div>`;}).join('')}
+      return `<div class="bcard ${sel===id?'sel':''}" style="left:${p[0]}%;top:${p[1]}%" onclick="VKOnline.boardTap('${id}')"><span class="pin"></span><b>${ic(iconFor(ev.icon))} ${esc(ev.name)}</b>${esc(ev.desc.slice(0,60))}…${assign[id]?`<span class="tag">${esc(sus(assign[id]).name)}</span>`:''}</div>`;}).join('')}
    </div>` : '<div class="card big center">Nástěnka je prázdná. Nejdřív zajisti nějaký důkaz.</div>'}
   ${sel && VKO.R.claims[sel] ? boardDetailHTMLOnline(sel) : ''}
   <div class="card"><h3>Časová osa večera</h3>
@@ -1028,7 +1028,7 @@ function renderOBoard(){
 function boardDetailHTMLOnline(id){
   const v = variant(); const ev = v.evidence[id.replace('ev_','')];
   const assign = (VKO.R.board||{}).assign || {};
-  return `<div class="card"><h3>${ev.icon} ${esc(ev.name)}</h3><p class="big">${esc(ev.desc)}</p>
+  return `<div class="card"><h3>${ic(iconFor(ev.icon))} ${esc(ev.name)}</h3><p class="big">${esc(ev.desc)}</p>
   <label class="lbl">Přiřadit podezřelému</label>
   <select onchange="VKOnline.boardAssign('${id}', this.value)">
     <option value="">— nepřiřazeno —</option>
@@ -1063,16 +1063,16 @@ function boardClose(){ VKO.ui.boardSel = null; renderOBoard(); }
 function renderONotebook(){
   const acts = Object.entries(VKO.R.actions||{}).map(([id,a])=>a).sort((x,y)=>(x.at||0)-(y.at||0)).slice(-30).reverse();
   let theory = ''; try{ theory = localStorage.getItem('vk_theory_' + VKO.me.code) || ''; }catch(e){}
-  $app.innerHTML = oTopBar() + `<h2 style="color:var(--gold2)">📓 Zápisník</h2>
+  $app.innerHTML = oTopBar() + `<h2 style="color:var(--gold2)">${ic('notebook')} Zápisník</h2>
   <div class="card"><h3>Moje údaje</h3>
    <p class="big" style="margin:0">Místnost <b>${esc(VKO.me.code)}</b> · návratový kód <b style="letter-spacing:.25em">${esc(VKO.me.rc)}</b><br>
    <span class="muted">Po obnovení stránky se vrátíš automaticky. Z jiného telefonu použij návratový kód.</span></p></div>
   <div class="card"><h3>Tvoje teorie (jen tvůj telefon)</h3>
    <input type="text" id="otheory" maxlength="120" placeholder="Např.: Vrah znal rozvodnu…" value="${esc(theory)}">
    <div style="height:8px"></div>
-   <button class="btn small" onclick="VKOnline.saveTheory()">💾 Uložit teorii</button>
+   <button class="btn small" onclick="VKOnline.saveTheory()">${ic('save')} Uložit teorii</button>
    <div style="height:8px"></div>
-   <button class="btn small ghost" onclick="VKOnline.hint()">🧭 Nápověda velitele vyšetřování</button></div>
+   <button class="btn small ghost" onclick="VKOnline.hint()">${ic('compass')} Nápověda velitele vyšetřování</button></div>
   <div class="card"><h3>Průběh vyšetřování týmu</h3>
    ${acts.length ? acts.map(a=>`<div class="feeditem">• ${esc(a.text || '')}</div>`).join('') : '<p class="muted">Zatím žádné záznamy.</p>'}
   </div>
@@ -1087,12 +1087,12 @@ function renderAccuse(){
   const mode5 = (VKO.R.meta.pCount || ps.length) >= 5;
   if(myRec().accused){
     VKO.ui.editing = false;
-    $app.innerHTML = oTopBar() + `<h2 class="center" style="color:var(--gold2)">⚖️ Obvinění je uzamčeno</h2>
+    $app.innerHTML = oTopBar() + `<h2 class="center" style="color:var(--gold2)">${ic('scales')} Obvinění je uzamčeno</h2>
     <div class="card center"><p class="big">Tvoje volba je zapečetěná otiskem — ani hostitel ji teď nevidí. Zveřejní se sama až při odhalení, přesně tak, jak jsi ji zadal(a).</p></div>
     <div class="card"><h3>Kdo už obvinil</h3>
-    ${ps.map(p=>`<div class="prow"><span class="pdot ${isPresent(p)?'on':''}"></span><div class="pinfo"><b>${esc(p.name)}</b>${p.key===VKO.me.key?' (ty)':''}</div><span>${p.accused?'🔒 obviněno':'⏳ ještě volí'}</span></div>`).join('')}
+    ${ps.map(p=>`<div class="prow"><span class="pdot ${isPresent(p)?'on':''}"></span><div class="pinfo"><b>${esc(p.name)}</b>${p.key===VKO.me.key?' (ty)':''}</div><span>${p.accused?ic('lock')+' obviněno':ic('hourglass')+' ještě volí'}</span></div>`).join('')}
     </div>
-    ${VKO.me.isHost ? `<button class="btn gold" onclick="VKOnline.forceReveal()">⚖️ Odhalit (i bez chybějících)</button><p class="kbd-hint">Jakmile obviní všichni, odhalení se spustí samo. Tlačítko je pro případ, že někdo z hráčů vypadl.</p>` : `<div class="card center big">Čeká se na ostatní hráče a odhalení…</div>`}
+    ${VKO.me.isHost ? `<button class="btn gold" onclick="VKOnline.forceReveal()">${ic('scales')} Odhalit (i bez chybějících)</button><p class="kbd-hint">Jakmile obviní všichni, odhalení se spustí samo. Tlačítko je pro případ, že někdo z hráčů vypadl.</p>` : `<div class="card center big">Čeká se na ostatní hráče a odhalení…</div>`}
     ${hostStaleBanner()}
     <button class="btn ghost" onclick="VKOnline.leave(false)">← Zpět do menu (partie běží dál)</button>`
     + oNavHTML('hub');
@@ -1102,7 +1102,7 @@ function renderAccuse(){
   VKO.ui.editing = true;
   const a = VKO.accuseDraft;
   const v = variant();
-  $app.innerHTML = `<h2 class="center" style="color:var(--gold2)">⚖️ Tajné obvinění</h2>
+  $app.innerHTML = `<h2 class="center" style="color:var(--gold2)">${ic('scales')} Tajné obvinění</h2>
   <p class="center big">${esc(VKO.me.name)}, teď rozhoduješ sám (sama) za sebe.<br><span class="muted">Volba se zapečetí otiskem — nikdo ji neuvidí před odhalením a nejde změnit.</span></p>
   <label class="lbl">${mode5 ? 'Kdo z hráčů je tajný vrah?' : 'Kdo je vrah?'}</label>
   ${mode5
@@ -1115,11 +1115,11 @@ function renderAccuse(){
   ${v.motives.map(m=>`<button class="pick ${a.motive===m.id?'sel':''}" onclick="VKOnline.accusePick('motive','${m.id}')"><span class="big">${esc(m.text)}</span></button>`).join('')}
   <label class="lbl">Který důkaz je klíčový?</label>
   ${Object.keys(VKO.R.claims||{}).map(id=>{ const ev = v.evidence[id.replace('ev_','')];
-    return `<button class="pick ${a.evidence===id?'sel':''}" onclick="VKOnline.accusePick('evidence','${id}')"><span class="big">${ev.icon} ${esc(ev.name)}</span></button>`;}).join('')}
+    return `<button class="pick ${a.evidence===id?'sel':''}" onclick="VKOnline.accusePick('evidence','${id}')"><span class="big">${ic(iconFor(ev.icon))} ${esc(ev.name)}</span></button>`;}).join('')}
   <div style="height:12px"></div>
-  <button class="btn gold" ${a.culprit && a.motive && a.evidence ? '' : 'disabled'} onclick="VKOnline.accuseSubmit()">🔒 Uzamknout obvinění</button>
+  <button class="btn gold" ${a.culprit && a.motive && a.evidence ? '' : 'disabled'} onclick="VKOnline.accuseSubmit()">${ic('lock')} Uzamknout obvinění</button>
   ${hostStaleBanner()}`;
-  window.scrollTo(0,0);
+  goTop();
 }
 function accusePick(field, val){ VKO.accuseDraft[field] = val; sfx('click'); renderAccuse(); }
 async function accuseSubmit(){
@@ -1134,7 +1134,7 @@ async function accuseSubmit(){
   await rr('players/' + VKO.me.key + '/accused').set(true);
   VKO.accuseDraft = null; VKO.ui.editing = false;
   sfx('click');
-  toast('🔒 Obvinění uzamčeno a zapečetěno.');
+  toast('Obvinění uzamčeno a zapečetěno.');
   renderAccuse();
 }
 async function publishReveal(){
@@ -1231,29 +1231,29 @@ function renderReveal(){
   $app.innerHTML = `
   <div class="stage" style="min-height:250px"><div class="scene-bg scene-story-reveal"></div>
     ${figHTML(murderer, esc(murderer.name), '', 'left:50%')}
-    <div class="stage-caption">🚨 <b>Odhalení:</b> vrahem z příběhu je ${esc(murderer.name)}, ${esc(murderer.role)}!</div></div>
+    <div class="stage-caption">${ic('bell')} <b>Odhalení:</b> vrahem z příběhu je ${esc(murderer.name)}, ${esc(murderer.role)}!</div></div>
   ${sol.unverified ? `<div class="card"><p class="big" style="margin:0">ℹ️ Původní hostitel se nevrátil, takže řešení bylo obnoveno ze záložních dat případu a nelze ho ověřit proti zapečetěnému otisku.</p></div>`
-    : ver.sol === true ? `<div class="card"><p class="big" style="margin:0">🔒 Řešení je ověřené — souhlasí se zapečetěným otiskem z startu partie. Hostitel ho nemohl cestou změnit.</p></div>`
-    : ver.sol === false ? `<div class="card"><p class="big" style="margin:0">⚠️ Pozor: zveřejněné řešení NESOUHLASÍ se zapečetěným otiskem z startu partie.</p></div>`
+    : ver.sol === true ? `<div class="card"><p class="big" style="margin:0">${ic('lock')} Řešení je ověřené — souhlasí se zapečetěným otiskem z startu partie. Hostitel ho nemohl cestou změnit.</p></div>`
+    : ver.sol === false ? `<div class="card"><p class="big" style="margin:0">${ic('warn')} Pozor: zveřejněné řešení NESOUHLASÍ se zapečetěným otiskem z startu partie.</p></div>`
     : `<div class="card"><p class="big" style="margin:0">⏳ Ověřování zapečetěného otisku řešení…</p></div>`}
-  ${mode5 && pmRec ? `<div class="rolecard"><div style="font-size:34px">🗡️</div>
+  ${mode5 && pmRec ? `<div class="rolecard"><div class="bigicon sm">${ic('dagger')}</div>
     <p class="big" style="margin:4px 0"><b>Tajným vrahem mezi hráči byl(a): ${esc(pmRec.name)}</b></p>
     <p class="muted" style="margin:0">${murdererEscaped ? 'Nikdo z detektivů ho (ji) správně neobvinil — vrah unikl a bere bonus 500 bodů!' : 'Detektivové ho (ji) odhalili. Dobrá práce, týme!'}</p></div>` : ''}
   <div class="bubble"><span class="who">Velitel vyšetřování</span>${esc(v.explanation)}</div>
-  <div class="card"><h3>🏆 Konečné pořadí</h3>
+  <div class="card"><h3>${ic('trophy')} Konečné pořadí</h3>
   <table class="rank"><tr><th>#</th><th>Detektiv</th><th>Body</th></tr>
-  ${ranked.map((r,i)=>`<tr><td>${i+1}.</td><td><b>${esc(r.p.name)}</b>${r.commitOk===false?' ⚠️':''}<br><span class="muted">${esc(det(r.p.detId||'adam').name)} · pátrání ${r.p.points||0} + dedukce ${r.bonus}</span></td><td><b>${r.total}</b></td></tr>`).join('')}
+  ${ranked.map((r,i)=>`<tr><td>${i+1}.</td><td><b>${esc(r.p.name)}</b>${r.commitOk===false?' '+ic('warn'):''}<br><span class="muted">${esc(det(r.p.detId||'adam').name)} · pátrání ${r.p.points||0} + dedukce ${r.bonus}</span></td><td><b>${r.total}</b></td></tr>`).join('')}
   </table>
-  ${teamPlayer ? `<p class="big" style="margin:8px 0 0">🤝 Týmový hráč případu: <b>${esc(teamPlayer.name)}</b> (${foundCounts[teamKey]} zajištěných důkazů)</p>` : ''}
-  <p class="muted" style="margin:6px 0 0">⚠️ u jména znamená, že zveřejněné obvinění nesouhlasí s jeho zapečetěným otiskem.</p>
+  ${teamPlayer ? `<p class="big" style="margin:8px 0 0">${ic('users')} Týmový hráč případu: <b>${esc(teamPlayer.name)}</b> (${foundCounts[teamKey]} zajištěných důkazů)</p>` : ''}
+  <p class="muted" style="margin:6px 0 0">${ic('warn')} u jména znamená, že zveřejněné obvinění nesouhlasí s jeho zapečetěným otiskem.</p>
   </div>
   ${results.map(r=>`<div class="card"><h3>${esc(r.p.name)} — dedukce</h3>
-    ${r.rows.map(row=>`<p class="big" style="margin:3px 0">${row[1]?'✅':'❌'} ${row[0]} ${row[1] && row[2] ? ' +' + row[2] + ' b.' : ''}</p>`).join('')}</div>`).join('')}
+    ${r.rows.map(row=>`<p class="big" style="margin:3px 0">${row[1]?ic('check'):ic('x')} ${row[0]} ${row[1] && row[2] ? ' +' + row[2] + ' b.' : ''}</p>`).join('')}</div>`).join('')}
   <p class="center stars">✦ ✦ ✦</p>
-  <button class="btn gold" onclick="VKOnline.leave(false)">🏠 Zpět do hlavního menu</button>
+  <button class="btn gold" onclick="VKOnline.leave(false)">${ic('home')} Zpět do hlavního menu</button>
   <div style="height:10px"></div>
   <button class="btn ghost" onclick="VKOnline.leave(true)">Opustit místnost natrvalo</button>`;
-  window.scrollTo(0,0);
+  goTop();
   verifyAll();
 }
 
