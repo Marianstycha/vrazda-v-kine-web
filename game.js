@@ -11,11 +11,11 @@ const det = id => DETECTIVES.find(d=>d.id===id);
 const sus = id => SUSPECTS.find(s=>s.id===id);
 /* ---------------- ilustrace postav ---------------- */
 function avaHTML(p, cls){
-  return `<span class="avatar ${cls||''}" style="background:${p.color}"><img class="ava-img" src="${IMGsrc('char-'+p.id, 'img/char-'+p.id+'.webp')}" alt="" loading="lazy" onerror="this.remove()">${p.ini}</span>`;
+  return `<span class="avatar ${cls||''}" style="background:${p.color}"><img class="ava-img" src="${IMGsrc('char-'+p.id, 'img/char-'+p.id+'.webp')}" alt="" loading="lazy" decoding="async" onerror="this.remove()">${p.ini}</span>`;
 }
 const IMGsrc = (k, fb) => (window.IMG && IMG[k]) || fb;
 function figHTML(p, label, cls, style){
-  return `<div class="figure ${cls||''}" style="${style||''}"><img class="fig-img" src="${IMGsrc('char-'+p.id, 'img/char-'+p.id+'.webp')}" alt=""><div class="shadow"></div><span class="fname">${label}</span></div>`;
+  return `<div class="figure ${cls||''}" style="${style||''}"><img class="fig-img" src="${IMGsrc('char-'+p.id, 'img/char-'+p.id+'.webp')}" alt="" decoding="async"><div class="shadow"></div><span class="fname">${label}</span></div>`;
 }
 const room = id => ROOMS.find(r=>r.id===id);
 let toastTimer=null;
@@ -66,7 +66,7 @@ function showMenu(){ S=null; musicStop();
     <div class="kicker">Krimi párty hra · 2–6 detektivů</div>
     <h1 class="logo">Vražda<br>v kině</h1>
     <p class="tagline">Producent je mrtvý. Šest podezřelých. Jeden vrah.<br>Každý něco skrývá. Pravdu musíš najít ty.</p>
-    <div class="detective-walk"><img src="${IMGsrc('char-viktor','img/char-viktor.webp')}" alt=""></div>
+    <div class="detective-walk"><img src="${IMGsrc('char-viktor','img/char-viktor.webp')}" alt="" decoding="async"></div>
   </div>
   <div class="menu-btns">
     <button class="btn gold" onclick="auInit();sfx('click');showSetup(false)">▶ &nbsp;Nová hra</button>
@@ -269,7 +269,7 @@ function showHub(){
    <p class="big" style="margin:0">Na tahu: <b>${esc(cur().name)}</b>. Vyber místnost a prohledej ji, nebo vyslechni podezřelého. Každá místnost skrývá jeden důkaz — některé chrání úkol.</p></div>
   <div class="grid2">
    ${ROOMS.map(r=>{ const done=!!S.found['ev_'+r.id]; const solved=!r.task||!!S.solved[r.id];
-     return `<button class="btn ${done?'ghost':''}" style="min-height:64px" onclick="enterRoom('${r.id}')"><img class="rthumb" src="${IMGsrc('room-'+r.id, 'img/room-'+r.id+'.webp')}" alt="" loading="lazy"><span>${ic(iconFor(r.icon))} ${esc(r.name)} ${done?ic('check'):(solved?'':ic('lock'))}</span></button>`;}).join('')}
+     return `<button class="btn ${done?'ghost':''}" style="min-height:64px" onclick="enterRoom('${r.id}')"><img class="rthumb" src="${IMGsrc('room-'+r.id, 'img/room-'+r.id+'.webp')}" alt="" loading="lazy" decoding="async"><span>${ic(iconFor(r.icon))} ${esc(r.name)} ${done?ic('check'):(solved?'':ic('lock'))}</span></button>`;}).join('')}
   </div>
   <div style="height:10px"></div>
   <button class="btn" onclick="navGo('suspects')">${ic('masks')} Vyslechnout podezřelého</button>
@@ -300,7 +300,8 @@ function commanderHint(){
 /* ---------------- místnost ---------------- */
 let curRoom=null, roomMsg=null;
 function enterRoom(rid){ curRoom=rid; roomMsg=null; renderRoom(); }
-function renderRoom(){
+function renderRoom(keepScroll){
+  const keepY = keepScroll ? $app.scrollTop : 0;
   const r=room(curRoom); const v=S.variant;
   const evId='ev_'+r.id; const hasEv=!!v.evidence[r.id]; const evDone=!!S.found[evId];
   const taskLocked = r.task && !S.solved[r.id] && hasEv && !evDone;
@@ -322,20 +323,20 @@ function renderRoom(){
   <div style="height:10px"></div>
   <button class="btn" onclick="showHub()">← Zpět na mapu kina</button>`
   + navHTML('hub');
-  goTop();
+  if(keepScroll) $app.scrollTop = keepY; else goTop();
 }
 function searchSpot(rid,i){
   const key=rid+':'+i; const r=room(rid);
-  if(S.searched[key]){ roomMsg='Tady už jsi hledal(a). Nic nového.'; renderRoom(); return; }
+  if(S.searched[key]){ roomMsg='Tady už jsi hledal(a). Nic nového.'; renderRoom(true); return; }
   S.searched[key]=1; sfx('click');
   roomMsg=r.hotspots[i].text; S.log.push(cur().name+' prohledal(a) '+r.name+'.');
-  renderRoom();
+  renderRoom(true);
 }
 function secretSpot(rid){
   const r=room(rid);
   if(det(cur().detId).id==='viktor' || S.searched[rid+':secret']){ sfx('find'); roomMsg='TAJEMSTVÍ MÍSTNOSTI: '+r.secret; }
   else { S.searched[rid+':secret']=1; sfx('find'); roomMsg='TAJEMSTVÍ MÍSTNOSTI: '+r.secret; S.log.push('Odhaleno tajemství místnosti '+r.name+'.'); }
-  renderRoom();
+  renderRoom(true);
 }
 function evidenceSpot(rid){
   const r=room(rid); const v=S.variant;
@@ -349,7 +350,7 @@ function collectEvidence(rid){
   cur().points+=pts; sfx('find');
   S.log.push(cur().name+' zajistil(a) důkaz: '+ev.name+' ('+room(rid).name+').');
   roomMsg='DŮKAZ ZAJIŠTĚN: '+ev.name+' — '+ev.desc+' (+'+pts+' bodů)';
-  renderRoom();
+  renderRoom(true);
   if(foundCount()===6 && !S.twistShown){ S.twistShown=true; setTimeout(showTwist, 900); }
   if(foundCount()===11){ setTimeout(()=>toast('Máte všechny důkazy! Můžete zahájit finální obvinění.',4200), 400); }
 }
@@ -532,7 +533,7 @@ function renderSuspect(){
   <div style="height:10px"></div>
   <button class="btn ghost" onclick="showSuspects()">← Zpět na podezřelé</button>`
   + navHTML('suspects');
-  window.scrollTo(0,document.body.scrollHeight);
+  $app.scrollTop = $app.scrollHeight;
 }
 function askQ(qi){
   if(!S.asked[curSuspect]) S.asked[curSuspect]=[];

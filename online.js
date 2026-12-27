@@ -44,7 +44,9 @@ const VKO = {
   OT:null, detachFns:[], hbTimer:null,
   myPvt:null, myRole:null, tkCache:{},
   prevClaims:{}, helpSeen:{}, twistSeen:false, pendingTwist:false,
-  accuseDraft:null, revealSaved:false, vaultHanded:false
+  accuseDraft:null, revealSaved:false, vaultHanded:false,
+  lastSigCore:null, lastSigVol:null, qrNode:null, qrLink:null,
+  tkListeners:{}
 };
 window.VKOnline = { showLobby: showOnlineLobby };
 
@@ -119,12 +121,14 @@ const SUBTREES = ['meta','players','claims','board','actions','accuseCommit','ac
 function detachAll(){
   VKO.detachFns.forEach(f=>{ try{ f(); }catch(e){} });
   VKO.detachFns = [];
+  if(VKO.tkListeners){ Object.values(VKO.tkListeners).forEach(f=>{ try{ f(); }catch(e){} }); VKO.tkListeners = {}; }
   if(VKO.hbTimer){ clearInterval(VKO.hbTimer); VKO.hbTimer=null; }
 }
 function attachRoom(){
   detachAll();
   VKO.R = { meta:null, players:{}, claims:{}, board:{}, actions:{}, accuseCommit:{}, accusations:{}, roleHash:{}, solution:null };
   VKO.prevClaims = {}; VKO.twistSeen=false; VKO.revealSaved=false;
+  VKO.lastSigCore = null; VKO.lastSigVol = null;
   SUBTREES.forEach(st=>{
     const ref = rr(st);
     const cb = ref.on('value', snap=>{
@@ -154,12 +158,30 @@ function watchPrivate(){
     if(v && v.vault){ saveVault(v.vault); hoRef.remove().catch(()=>{}); toast('Převzal(a) jsi i zapečetěné řešení případu.'); }
   }, err=>console.warn('Poslech handover selhal', err));
   VKO.detachFns.push(()=>hoRef.off('value', hoCb));
-  // hostitel sleduje tokeny kvůli doručování tajných rolí
-  if(me.isHost){
-    const tkRef = VKO.db.ref('rooms/' + me.code + '/tk');
-    const tkCb = tkRef.on('value', snap=>{ VKO.tkCache = snap.val() || {}; deliverRoles(); }, err=>console.warn('Poslech tk selhal', err));
-    VKO.detachFns.push(()=>tkRef.off('value', tkCb));
-  }
+  // hostitel sleduje tokeny kvůli doručování tajných rolí.
+  // POZOR: pravidla databáze povolují čtení jen po jednotlivých klíčích
+  // hráčů (tk/{klíč}); posluchač na CELÝ uzel tk databáze odmítá
+  // (permission_denied — ověřeno probe skriptem proti živé DB), takže
+  // se dřív tajné role v režimu 5–6 hráčů vůbec nedoručovaly.
+  // Hostitel proto poslouchá token každého hráče zvlášť.
+  if(me.isHost) syncTkListeners();
+}
+function syncTkListeners(){
+  if(!VKO.me || !VKO.me.isHost || !VKO.db) return;
+  if(!VKO.tkListeners) VKO.tkListeners = {};
+  const keys = playerList().map(p=>p.key);
+  keys.forEach(k=>{
+    if(VKO.tkListeners[k]) return;
+    const ref = VKO.db.ref('rooms/' + VKO.me.code + '/tk/' + k);
+    const cb = ref.on('value', snap=>{
+      const v = snap.val();
+      if(v){ VKO.tkCache[k] = v; deliverRoles(); }
+    }, err=>console.warn('Poslech tk hráče selhal', err));
+    VKO.tkListeners[k] = ()=>ref.off('value', cb);
+  });
+  Object.keys(VKO.tkListeners).forEach(k=>{
+    if(!keys.includes(k)){ try{ VKO.tkListeners[k](); }catch(e){} delete VKO.tkListeners[k]; delete VKO.tkCache[k]; }
+  });
 }
 function deliverRoles(){
   if(!VKO.me || !VKO.me.isHost) return;
@@ -177,6 +199,7 @@ function onRoomUpdate(st){
   if(!VKO.me || !VKO.inRoom || !VKO.R) return;
   const meta = VKO.R.meta;
   if(!meta){ return; }
+  if(VKO.me.isHost) syncTkListeners();
   // bývalý hostitel předá zapečetěné řešení novému hostiteli
   if(meta.host !== VKO.me.key && VKO.me.isHost && !VKO.vaultHanded){
     const vault = loadVault();
@@ -195,6 +218,7 @@ function onRoomUpdate(st){
   if(meta.phase !== VKO.lastPhase){
     VKO.lastPhase = meta.phase;
     VKO.OT = null; VKO.ui.editing = false;
+    VKO.lastSigCore = null; VKO.lastSigVol = null;
     if(meta.phase==='investigate'){ VKO.prevClaims = { ...(VKO.R.claims||{}) }; }
     renderCurrent(); goTop();
     if(meta.phase==='reveal') publishMyAccusation();
@@ -394,19 +418,101 @@ async function leaveRoom(permanent){
     }
   }
   detachAll(); VKO.inRoom = false; VKO.R = null; VKO.lastPhase = null;
+  VKO.lastSigCore = null; VKO.lastSigVol = null;
   if(permanent) clearSession();
   showMenu();
 }
 
 /* ---------------- lobby místnosti ---------------- */
+/* ---------------- chytré překreslování (plynulost) ----------------
+   Dřív se při KAŽDÉ změně v databázi (vč. heartbeatů přítomnosti
+   co 12 s od každého hráče) přegenerovala celá obrazovka — text
+   poskakoval a nešel číst. Teď se počítá „podpis" toho, co aktuální
+   pohled skutečně zobrazuje:
+   - podpis se nezměnil  -> nepřekresluje se nic,
+   - změnily se jen body / počet důkazů v horní liště -> opraví se
+     jen ta dvě čísla a pruh postupu přímo v DOM,
+   - změnilo se něco podstatného -> překreslí se, ale zachová se
+     pozice posunu i obsah rozepsaných polí. */
+function hostStaleBucket(){
+  const m = VKO.R && VKO.R.meta;
+  if(!m || !VKO.me || VKO.me.isHost) return 0;
+  if(m.phase==='lobby' || m.phase==='reveal') return 0;
+  return (now() - (m.hostSeen || 0) > 60000) ? 1 : 0;
+}
+function myStableSig(){
+  const my = myRec(); const o = {};
+  ['detId','searched','solved','asked','confront','ninaUsed','hintsUsed','accused'].forEach(k=>{ if(my[k] !== undefined) o[k] = my[k]; });
+  return JSON.stringify(o);
+}
+function viewSignatureParts(){
+  const R = VKO.R, ph = R.meta.phase;
+  const vol = (myRec().points || 0) + '/' + claimsCount();
+  let core = ph;
+  const ps = playerList();
+  if(ph === 'lobby'){
+    core += '|' + R.meta.host + '|' + ps.map(p => [p.key, p.name || '', p.detId || '', isPresent(p) ? 1 : 0].join(':')).join('|');
+  } else if(ph === 'intro'){
+    core += '|' + (R.meta.step || 0) + '|' + ps.map(p => p.key).join(',') + '|' + hostStaleBucket();
+  } else if(ph === 'investigate'){
+    const v = VKO.ui.view, vv = variant();
+    core += '|' + v + '|' + (VKO.ui.roomId || '') + '|' + (VKO.ui.susId || '') + '|' + (VKO.myRole || '') + '|' + hostStaleBucket() + '|' + (R.meta.twist ? 1 : 0);
+    if(v === 'hub'){
+      core += '|claims:' + Object.keys(R.claims || {}).sort().join(',');
+      core += '|asks:' + Object.entries(R.actions || {}).filter(([,a]) => a.type === 'helpAsk' && !a.done).map(([id]) => id).join(',');
+      core += '|my:' + myStableSig();
+    } else if(v === 'room'){
+      core += '|cl:' + (R.claims['ev_' + VKO.ui.roomId] ? R.claims['ev_' + VKO.ui.roomId].by : '');
+      core += '|my:' + myStableSig();
+    } else if(v === 'suspects' || v === 'suspect'){
+      core += '|my:' + myStableSig();
+      core += '|hasKey:' + (vv && R.claims[vv.keyEvidence] ? 1 : 0);
+    } else if(v === 'items'){
+      core += '|claims:' + Object.entries(R.claims || {}).map(([id,c]) => id + ':' + (c && c.by)).sort().join(',');
+    } else if(v === 'board'){
+      core += '|claims:' + Object.keys(R.claims || {}).sort().join(',');
+      core += '|board:' + JSON.stringify(R.board || {});
+      core += '|sel:' + (VKO.ui.boardSel || '');
+    } else if(v === 'notebook'){
+      core += '|acts:' + Object.entries(R.actions || {}).map(([id,a]) => id + ':' + (a.done ? 1 : 0)).sort().join(',');
+    }
+  } else if(ph === 'accuse'){
+    core += '|' + ps.map(p => p.key + (p.accused ? ':1' : ':0')).join(',') + '|' + hostStaleBucket();
+    core += '|my:' + myStableSig();
+  } else if(ph === 'reveal'){
+    core += '|sol:' + (R.solution ? JSON.stringify(R.solution) : '');
+    core += '|accs:' + Object.keys(R.accusations || {}).sort().join(',');
+    core += '|commits:' + Object.keys(R.accuseCommit || {}).sort().join(',');
+  }
+  return { core, vol };
+}
+function patchTopBar(){
+  const pts = myRec().points || 0, n = claimsCount();
+  document.querySelectorAll('.js-mypoints').forEach(el => { el.textContent = pts; });
+  document.querySelectorAll('.js-claims').forEach(el => { el.textContent = n; });
+  const bar = document.querySelector('.js-progress > i');
+  if(bar) bar.style.width = (n / 11 * 100) + '%';
+}
 function renderCurrent(){
   if(!VKO.me || !VKO.R || !VKO.R.meta) return;
+  if(VKO.ui.editing) return;
+  const parts = viewSignatureParts();
+  if(parts.core === VKO.lastSigCore){
+    if(parts.vol !== VKO.lastSigVol){ VKO.lastSigVol = parts.vol; patchTopBar(); }
+    return;
+  }
+  const st = $app.scrollTop;
+  const inputs = {};
+  $app.querySelectorAll('input[id],textarea[id],select[id]').forEach(el => { inputs[el.id] = el.value; });
+  VKO.lastSigCore = parts.core; VKO.lastSigVol = parts.vol;
   const ph = VKO.R.meta.phase;
   if(ph==='lobby') renderLobbyRoom();
   else if(ph==='intro') renderIntro();
   else if(ph==='investigate') renderInvestigate();
   else if(ph==='accuse') renderAccuse();
   else if(ph==='reveal') renderReveal();
+  Object.keys(inputs).forEach(id => { const el = byId(id); if(el && el.value !== inputs[id]) el.value = inputs[id]; });
+  $app.scrollTop = st;
 }
 function playersHeaderHTML(){
   const ps = playerList();
@@ -466,10 +572,14 @@ function renderLobbyRoom(){
   <button class="btn small ghost" onclick="VKOnline.leave(true)">Opustit místnost natrvalo</button>`;
   const qb = byId('qrbox');
   if(qb){
-    if(typeof QRCode !== 'undefined'){ try{ new QRCode(qb, { text: link, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M }); }catch(e){ qb.innerHTML=''; } }
-    if(!qb.innerHTML) qb.innerHTML = '<p style="color:#241708;font-size:15px;margin:0">QR kód se nenačetl — pošli hráčům odkaz výše.</p>';
+    if(!VKO.qrNode || VKO.qrLink !== link){
+      const d = document.createElement('div');
+      if(typeof QRCode !== 'undefined'){ try{ new QRCode(d, { text: link, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M }); }catch(e){ d.innerHTML=''; } }
+      if(!d.innerHTML) d.innerHTML = '<p style="color:#241708;font-size:15px;margin:0">QR kód se nenačetl — pošli hráčům odkaz výše.</p>';
+      VKO.qrNode = d; VKO.qrLink = link;
+    }
+    qb.appendChild(VKO.qrNode);
   }
-  goTop();
 }
 function copyLink(){
   const link = joinLink(VKO.me.code);
@@ -604,8 +714,8 @@ function oTopBar(){
   const rec = myRec(); const d = det(rec.detId || 'adam');
   return `<div class="topbar">${avaHTML(d)}
    <div class="who"><b>${esc(VKO.me.name)}</b> <span class="muted">(${esc(d.name)})</span><br>
-   <span class="muted">${ic('star')} ${rec.points||0} bodů · ${ic('search')} důkazy týmu ${claimsCount()}/11</span></div></div>
-   <div class="progress"><i style="width:${claimsCount()/11*100}%"></i></div>`;
+   <span class="muted">${ic('star')} <span class="js-mypoints">${rec.points||0}</span> bodů · ${ic('search')} důkazy týmu <span class="js-claims">${claimsCount()}</span>/11</span></div></div>
+   <div class="progress js-progress"><i style="width:${claimsCount()/11*100}%"></i></div>`;
 }
 function roleCardHTML(){
   if(!VKO.R.meta.pCount || VKO.R.meta.pCount < 5 || !VKO.myRole) return '';
@@ -643,7 +753,7 @@ function renderOHub(){
    ${ROOMS.map(r=>{
      const cl = VKO.R.claims['ev_'+r.id];
      const solved = !!mySolvedMap()[r.id];
-     return `<button class="btn ${cl?'ghost':''}" style="min-height:64px" onclick="VKOnline.enterRoom('${r.id}')"><img class="rthumb" src="${IMGsrc('room-'+r.id, 'img/room-'+r.id+'.webp')}" alt="" loading="lazy"><span>${ic(iconFor(r.icon))} ${esc(r.name)} ${cl?ic('check'):(r.task && !solved ?ic('lock'):'')}</span></button>`;}).join('')}
+     return `<button class="btn ${cl?'ghost':''}" style="min-height:64px" onclick="VKOnline.enterRoom('${r.id}')"><img class="rthumb" src="${IMGsrc('room-'+r.id, 'img/room-'+r.id+'.webp')}" alt="" loading="lazy" decoding="async"><span>${ic(iconFor(r.icon))} ${esc(r.name)} ${cl?ic('check'):(r.task && !solved ?ic('lock'):'')}</span></button>`;}).join('')}
   </div>
   <div style="height:10px"></div>
   <button class="btn" onclick="VKOnline.nav('suspects')">${ic('masks')} Vyslechnout podezřelého</button>
@@ -970,7 +1080,7 @@ function renderOSuspect(){
   <div style="height:10px"></div>
   <button class="btn ghost" onclick="VKOnline.nav('suspects')">← Zpět na podezřelé</button>`
   + oNavHTML('suspects');
-  window.scrollTo(0, document.body.scrollHeight);
+  $app.scrollTop = $app.scrollHeight;
 }
 async function askQ(qi){
   const sid = VKO.ui.susId;
