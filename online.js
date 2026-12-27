@@ -479,19 +479,32 @@ function copyLink(){
 }
 async function pickDetective(detId){
   const me = VKO.me;
-  const ref = rr('detClaims/' + detId);
-  const res = await ref.transaction(cur=>{
-    if(cur && cur !== me.key) return; // obsazeno někým jiným -> abort
-    return me.key;
-  });
-  if(!res.committed){ toast('Tohoto detektiva právě obsadil jiný hráč.'); sfx('bad'); return; }
-  const prev = myDetId();
-  if(prev && prev !== detId){
-    const oldRef = rr('detClaims/' + prev);
-    oldRef.transaction(cur => cur === me.key ? null : cur).catch(()=>{});
+  // Unikátní obsazení detektiva hlídá transakce nad uzlem `players`:
+  // publikovaná pravidla databáze ho povolují číst i zapisovat.
+  // (Dřívější samostatný uzel `detClaims` v pravidlech není a databáze
+  // jeho zápis odmítala s PERMISSION_DENIED — výběr detektiva nešel.)
+  let reason = 'taken';
+  try{
+    const res = await rr('players').transaction(cur=>{
+      if(!cur || !cur[me.key]){ reason = 'missing'; return; } // můj záznam zatím neexistuje -> abort
+      for(const k of Object.keys(cur)){
+        if(k !== me.key && cur[k] && cur[k].detId === detId){ reason = 'taken'; return; } // obsazeno -> abort
+      }
+      cur[me.key] = Object.assign({}, cur[me.key], { detId });
+      return cur;
+    });
+    if(!res.committed){
+      toast(reason === 'missing'
+        ? 'Tvůj hráčský záznam se ještě nenačetl — chvíli počkej a zkus to znovu.'
+        : 'Tohoto detektiva právě obsadil jiný hráč.');
+      sfx('bad'); return;
+    }
+    sfx('click');
+  }catch(e){
+    console.warn('Výběr detektiva selhal:', e && (e.code || e.message));
+    toast('Detektiva se nepodařilo vybrat — zkus to prosím ještě jednou.');
+    sfx('bad');
   }
-  await rr('players/' + me.key + '/detId').set(detId);
-  sfx('click');
 }
 
 /* ---------------- start partie ---------------- */
