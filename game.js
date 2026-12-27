@@ -70,14 +70,14 @@ function showMenu(){ S=null; musicStop();
   </div>
   <div class="menu-btns">
     <button class="btn gold" onclick="auInit();sfx('click');showSetup(false)">▶ &nbsp;Nová hra</button>
-    <button class="btn" onclick="sfx('click');showOnline()">🌐 &nbsp;Online hra (více telefonů)</button>
-    <button class="btn" onclick="sfx('click');showSetup(true)">🎯 &nbsp;Trénink s roboty</button>
-    <button class="btn ghost" onclick="sfx('click');showArchive()">🗂️ &nbsp;Archiv případů</button>
-    <button class="btn ghost" onclick="sfx('click');showDetectives()">🕵️ &nbsp;Detektivové</button>
-    <button class="btn ghost" onclick="sfx('click');showSettings()">⚙️ &nbsp;Nastavení</button>
+    <button class="btn" onclick="sfx('click');showOnline()">${ic('globe')} Online hra (více telefonů)</button>
+    <button class="btn" onclick="sfx('click');showSetup(true)">${ic('target')} Trénink s roboty</button>
+    <button class="btn ghost" onclick="sfx('click');showArchive()">${ic('archive')} Archiv případů</button>
+    <button class="btn ghost" onclick="sfx('click');showDetectives()">${ic('detective')} Detektivové</button>
+    <button class="btn ghost" onclick="sfx('click');showSettings()">${ic('gear')} Nastavení</button>
   </div>
   <p class="kbd-hint">Samostatná verze hry — běží celá v prohlížeči, bez instalace.<br>Hraje se na jednom zařízení: telefon si předáváte.</p>`;
-  window.scrollTo(0,0);
+  goTop();
 }
 
 function showDetectives(){
@@ -89,7 +89,7 @@ function showDetectives(){
     <div class="muted">${esc(d.strong)} · ${esc(d.weak)}</div>
     <div style="margin-top:6px"><span class="chip">✦ ${esc(d.ability)} — ${esc(d.abilityDesc)}</span></div></div>`).join('')}
   <button class="btn ghost" onclick="showMenu()">← Zpět do menu</button>`;
-  window.scrollTo(0,0);
+  goTop();
 }
 
 function showArchive(){
@@ -100,7 +100,7 @@ function showArchive(){
     <div>${a.players.map(p=>`<span class="chip">${esc(p.name)} — ${p.points} b.</span>`).join('')}</div></div>`).join('')
     : '<div class="card center big">Zatím tu žádný vyřešený případ neleží.<br>První vražda teprve čeká na svou premiéru.</div>'}
   <button class="btn ghost" onclick="showMenu()">← Zpět do menu</button>`;
-  window.scrollTo(0,0);
+  goTop();
 }
 
 function showSettings(){
@@ -119,7 +119,7 @@ function showOnline(){
   if(cfg && window.VKOnline){ VKOnline.showLobby(); return; }
   if(cfg && !window.VKOnline){
     $app.innerHTML = `<h2 class="center" style="color:var(--gold2)">Online hra</h2>
-    <div class="card"><h3>🌐 Online se nepodařilo načíst</h3>
+    <div class="card"><h3>${ic('globe')} Online se nepodařilo načíst</h3>
     <p class="big">Konfigurace serveru je vyplněná, ale knihovny pro online hru se nenačetly — nejspíš právě vypadlo připojení k internetu. Zkontroluj připojení a zkus to znovu.</p></div>
     <button class="btn gold" onclick="showOnline()">↻ Zkusit znovu</button>
     <div style="height:10px"></div>
@@ -128,7 +128,7 @@ function showOnline(){
   }
   if(!cfg){
     $app.innerHTML = `<h2 class="center" style="color:var(--gold2)">Online hra</h2>
-    <div class="card"><h3>🌐 Online server zatím není připojený</h3>
+    <div class="card"><h3>${ic('globe')} Online server zatím není připojený</h3>
     <p class="big">Tahle samostatná verze hry běží bez cizího serveru — proto v ní online hra přes více telefonů zatím nejde zapnout. Nejde o chybu: online multiplayer potřebuje sdílenou databázi, kam se hráči připojí, a ta se musí jednou založit.</p>
     <p class="big"><b>Co je potřeba (jednorázově, zdarma):</b></p>
     <p class="big">1. Na <b>console.firebase.google.com</b> založit projekt (přihlášení Google účtem).<br>
@@ -168,10 +168,10 @@ function renderSetup(training){
   ${!training && setupPlayers.length<6 ? `<button class="btn ghost" onclick="setupPlayers.push({name:'',detId:null});renderSetup(false)">＋ Přidat hráče</button>`:''}
   ${!training && setupPlayers.length>2 ? `<button class="btn ghost" onclick="setupPlayers.pop();renderSetup(false)">－ Odebrat posledního hráče</button>`:''}
   </div>
-  <button class="btn gold" onclick="startGame(${training})">🎬 Zahájit vyšetřování</button>
+  <button class="btn gold" onclick="startGame(${training})">${ic('clapper')} Zahájit vyšetřování</button>
   <div style="height:10px"></div>
   <button class="btn ghost" onclick="showMenu()">← Zpět do menu</button>`;
-  window.scrollTo(0,0);
+  goTop();
 }
 function startGame(training){
   const players=[];
@@ -203,24 +203,24 @@ function showIntro(step){
   <div class="stage"><div class="scene-bg ${st.scene}"></div><div class="props">${step===2?'🎞️ 📽️':'🎭 ✨'}</div>
     <div class="stage-caption"><b>${esc(st.who)}</b></div></div>
   <div class="bubble"><span class="who">Vypravěč</span>${esc(st.text)}</div>
-  <button class="btn gold" onclick="sfx('click');showIntro(${step+1})">${step===steps.length-1?'🔎 Do briefingu':'Pokračovat ▶'}</button>
+  <button class="btn gold" onclick="sfx('click');showIntro(${step+1})">${step===steps.length-1?ic('search')+' Do briefingu':'Pokračovat ▶'}</button>
   <p class="kbd-hint">Scéna ${step+1} / ${steps.length}</p>`;
-  window.scrollTo(0,0);
+  goTop();
 }
 function showBriefing(){
   S.phase='investigate';
   $app.innerHTML = `<h2 class="center" style="color:var(--gold2)">Briefing vyšetřování</h2>
   <div class="card"><h3>${esc(S.variant.title)}</h3>
    <p class="big">Producent byl zavražděn během premiéry ve 21:14. Vrah je <b>jeden z šesti podezřelých</b> — a důkazy v 11 místnostech kina vedou k jedinému logickému řešení.</p>
-   <p class="big">🔎 Prohledávejte místnosti, plňte úkoly, vyslýchejte podezřelé a propojujte důkazy na nástěnce.<br>
-   ⚖️ Až budete připraveni, každý hráč tajně obviní pachatele, motiv a klíčový důkaz.<br>
-   🤝 Body získáváte za důkazy, úkoly a správnou dedukci. Pomáhejte si — nástěnka i důkazy jsou společné.</p></div>
+   <p class="big">${ic('search')} Prohledávejte místnosti, plňte úkoly, vyslýchejte podezřelé a propojujte důkazy na nástěnce.<br>
+   ${ic('scales')} Až budete připraveni, každý hráč tajně obviní pachatele, motiv a klíčový důkaz.<br>
+   ${ic('users')} Body získáváte za důkazy, úkoly a správnou dedukci. Pomáhejte si — nástěnka i důkazy jsou společné.</p></div>
   <div class="card"><h3>Tým detektivů</h3>
    ${S.players.map(p=>{const d=det(p.detId);return `<div style="display:flex;gap:10px;align-items:center;margin:6px 0">
      ${avaHTML(d)}<div><b>${esc(p.name)}</b> jako ${esc(d.name)}<br><span class="muted">${esc(d.ability)} — ${esc(d.abilityDesc)}</span></div></div>`;}).join('')}
   </div>
-  <button class="btn gold" onclick="sfx('click');${S.training?'showHub()':`passScreen(0,'showHub()')`}">🔎 Začít pátrání</button>`;
-  window.scrollTo(0,0);
+  <button class="btn gold" onclick="sfx('click');${S.training?'showHub()':`passScreen(0,'showHub()')`}">${ic('search')} Začít pátrání</button>`;
+  goTop();
 }
 
 /* ---------------- předání telefonu ---------------- */
@@ -228,14 +228,14 @@ function passScreen(playerIdx, nextFn){
   S.turn=playerIdx; const p=S.players[playerIdx]; const d=det(p.detId);
   $app.innerHTML = `<div class="modal" style="position:relative;background:none;padding:60px 10px">
    <div class="box center">
-    <div style="font-size:54px">📱</div>
+    <div class="bigicon">${ic('phone')}</div>
     <p class="big">Předej telefon hráči</p>
     <div class="passname">${esc(p.name)}</div>
     ${avaHTML(d,'lg')}
     <p class="muted">${esc(d.name)} · ${esc(d.role)}<br>Ostatní, nedívejte se!</p>
     <button class="btn gold" onclick="sfx('click');${nextFn}">Jsem ${esc(p.name)} — pokračovat</button>
    </div></div>`;
-  window.scrollTo(0,0);
+  goTop();
 }
 function endTurn(){
   sfx('click');
@@ -246,8 +246,8 @@ function endTurn(){
 
 /* ---------------- spodní navigace ---------------- */
 function navHTML(active){
-  const tabs=[['hub','🏠','Hra'],['board','📌','Důkazy'],['suspects','🎭','Podezřelí'],['items','🎒','Inventář'],['notebook','📓','Zápisník']];
-  return `<div class="bottomnav">${tabs.map(t=>`<button class="${active===t[0]?'on':''}" onclick="navGo('${t[0]}')"><span class="ic">${t[1]}</span>${t[2]}</button>`).join('')}</div>`;
+  const tabs=[['hub','home','Hra'],['board','pin','Důkazy'],['suspects','masks','Podezřelí'],['items','case','Inventář'],['notebook','notebook','Zápisník']];
+  return `<div class="bottomnav">${tabs.map(t=>`<button class="${active===t[0]?'on':''}" onclick="navGo('${t[0]}')"><span class="ic">${ic(t[1])}</span>${t[2]}</button>`).join('')}</div>`;
 }
 function navGo(v){ sfx('click'); S.view=v;
   if(v==='hub') showHub(); else if(v==='board') showBoard(); else if(v==='suspects') showSuspects();
@@ -256,7 +256,7 @@ function topBar(){
   const p=cur(), d=det(p.detId);
   return `<div class="topbar">${avaHTML(d)}
    <div class="who"><b>${esc(p.name)}</b> <span class="muted">(${esc(d.name)})</span><br>
-   <span class="muted">⭐ ${p.points} bodů · 🔎 důkazy ${foundCount()}/11</span></div></div>
+   <span class="muted">${ic('star')} ${p.points} bodů · ${ic('search')} důkazy ${foundCount()}/11</span></div></div>
    <div class="progress"><i style="width:${foundCount()/11*100}%"></i></div>`;
 }
 
@@ -269,17 +269,17 @@ function showHub(){
    <p class="big" style="margin:0">Na tahu: <b>${esc(cur().name)}</b>. Vyber místnost a prohledej ji, nebo vyslechni podezřelého. Každá místnost skrývá jeden důkaz — některé chrání úkol.</p></div>
   <div class="grid2">
    ${ROOMS.map(r=>{ const done=!!S.found['ev_'+r.id]; const solved=!r.task||!!S.solved[r.id];
-     return `<button class="btn ${done?'ghost':''}" style="min-height:64px" onclick="enterRoom('${r.id}')"><img class="rthumb" src="${IMGsrc('room-'+r.id, 'img/room-'+r.id+'.webp')}" alt="" loading="lazy"><span>${r.icon} ${esc(r.name)} ${done?'✔':(solved?'':'🔒')}</span></button>`;}).join('')}
+     return `<button class="btn ${done?'ghost':''}" style="min-height:64px" onclick="enterRoom('${r.id}')"><img class="rthumb" src="${IMGsrc('room-'+r.id, 'img/room-'+r.id+'.webp')}" alt="" loading="lazy"><span>${ic(iconFor(r.icon))} ${esc(r.name)} ${done?ic('check'):(solved?'':ic('lock'))}</span></button>`;}).join('')}
   </div>
   <div style="height:10px"></div>
-  <button class="btn" onclick="navGo('suspects')">🎭 Vyslechnout podezřelého</button>
+  <button class="btn" onclick="navGo('suspects')">${ic('masks')} Vyslechnout podezřelého</button>
   <div style="height:10px"></div>
-  ${canAccuse?`<button class="btn gold" onclick="confirmAccuse()">⚖️ Zahájit finální obvinění</button><div style="height:10px"></div>`:''}
-  <button class="btn ghost" onclick="commanderHint()">🧭 Zeptat se velitele vyšetřování</button>
+  ${canAccuse?`<button class="btn gold" onclick="confirmAccuse()">${ic('scales')} Zahájit finální obvinění</button><div style="height:10px"></div>`:''}
+  <button class="btn ghost" onclick="commanderHint()">${ic('compass')} Zeptat se velitele vyšetřování</button>
   <div style="height:10px"></div>
-  <button class="btn ghost" onclick="endTurn()">✔ Ukončit tah ${S.training?'':'(předat telefon)'}</button>`
+  <button class="btn ghost" onclick="endTurn()">${ic('check')} Ukončit tah ${S.training?'':'(předat telefon)'}</button>`
   + navHTML('hub');
-  window.scrollTo(0,0);
+  goTop();
 }
 function commanderHint(){
   const v=S.variant; const free = S.training || det(cur().detId).id==='tereza';
@@ -306,29 +306,29 @@ function renderRoom(){
   const taskLocked = r.task && !S.solved[r.id] && hasEv && !evDone;
   const figPos = 18 + (Object.keys(S.searched).filter(k=>k.startsWith(r.id)).length*14)%60;
   $app.innerHTML = topBar() + `
-  <h2 style="color:var(--gold2);margin:6px 0">${r.icon} ${esc(r.name)}</h2>
+  <h2 style="color:var(--gold2);margin:6px 0">${ic(iconFor(r.icon))} ${esc(r.name)}</h2>
   <div class="stage"><div class="scene-bg ${r.scene}"></div><div class="props">${r.props}</div>
     ${figHTML(det(cur().detId), esc(cur().name), 'walk big', 'left:'+figPos+'%')}
     ${r.hotspots.map((h,i)=>{ const key=r.id+':'+i; const done=!!S.searched[key];
-      return `<button class="hotspot ${done?'done':''}" style="left:${h.x}%;top:${h.y}%" onclick="searchSpot('${r.id}',${i})">${done?'✓':h.icon}</button>`;}).join('')}
-    ${hasEv && !evDone ? `<button class="hotspot" style="left:50%;top:58%;border-color:var(--gold)" onclick="evidenceSpot('${r.id}')">🔎</button>`:''}
-    ${evDone ? `<div class="stage-caption">✔ Důkaz zde je zajištěný: <b>${esc(v.evidence[r.id].name)}</b></div>`
+      return `<button class="hotspot ${done?'done':''}" style="left:${h.x}%;top:${h.y}%" onclick="searchSpot('${r.id}',${i})">${done?ic('check'):ic(iconFor(h.icon))}</button>`;}).join('')}
+    ${hasEv && !evDone ? `<button class="hotspot" style="left:50%;top:58%;border-color:var(--gold)" onclick="evidenceSpot('${r.id}')">${ic('search')}</button>`:''}
+    ${evDone ? `<div class="stage-caption">${ic('check')} Důkaz zde je zajištěný: <b>${esc(v.evidence[r.id].name)}</b></div>`
              : `<div class="stage-caption">${esc(r.desc)} Klepni na místa a prohledej je.${taskLocked?' Důkaz chrání úkol — vyřeš ho tlačítkem dole.':''}</div>`}
   </div>
   ${roomMsg?`<div class="bubble"><span class="who">Poznámka detektiva</span>${esc(roomMsg)}</div>`:''}
-  ${taskLocked?`<button class="btn gold" onclick="startTask('${r.id}')">🧩 Úkol: ${esc(r.task.title)}</button><div style="height:10px"></div>`:''}
-  ${r.task && S.solved[r.id]?`<p class="center muted">✔ Úkol této místnosti je splněný.</p>`:''}
-  <button class="btn ghost" onclick="secretSpot('${r.id}')">🤫 Tajemství místnosti</button>
+  ${taskLocked?`<button class="btn gold" onclick="startTask('${r.id}')">${ic('puzzle')} Úkol: ${esc(r.task.title)}</button><div style="height:10px"></div>`:''}
+  ${r.task && S.solved[r.id]?`<p class="center muted">${ic('check')} Úkol této místnosti je splněný.</p>`:''}
+  <button class="btn ghost" onclick="secretSpot('${r.id}')">${ic('secret')} Tajemství místnosti</button>
   <div style="height:10px"></div>
   <button class="btn" onclick="showHub()">← Zpět na mapu kina</button>`
   + navHTML('hub');
-  window.scrollTo(0,0);
+  goTop();
 }
 function searchSpot(rid,i){
   const key=rid+':'+i; const r=room(rid);
   if(S.searched[key]){ roomMsg='Tady už jsi hledal(a). Nic nového.'; renderRoom(); return; }
   S.searched[key]=1; sfx('click');
-  roomMsg=r.hotspots[i].text; S.log.push(cur().name+' prohledal(a) '+r.name+': '+r.hotspots[i].icon);
+  roomMsg=r.hotspots[i].text; S.log.push(cur().name+' prohledal(a) '+r.name+'.');
   renderRoom();
 }
 function secretSpot(rid){
@@ -355,11 +355,11 @@ function collectEvidence(rid){
 }
 function showTwist(){
   const t=S.variant.twist;
-  $app.innerHTML = `<h2 class="center" style="color:var(--gold2)">🎞️ ${esc(t.title)}</h2>
+  $app.innerHTML = `<h2 class="center" style="color:var(--gold2)">${ic('film')} ${esc(t.title)}</h2>
   ${t.lines.map(l=>`<div class="bubble"><span class="who">Záznam</span>${esc(l)}</div>`).join('')}
-  <div class="card"><p class="big" style="margin:0">🧭 ${esc(t.hint)}</p></div>
+  <div class="card"><p class="big" style="margin:0">${ic('compass')} ${esc(t.hint)}</p></div>
   <button class="btn gold" onclick="sfx('thunder');renderRoom()">Pokračovat v pátrání ▶</button>`;
-  sfx('thunder'); window.scrollTo(0,0);
+  sfx('thunder'); goTop();
 }
 
 /* ---------------- úkoly / minihry ---------------- */
@@ -382,17 +382,17 @@ function taskDone(){
   let pts=60; if(det(cur().detId).id==='filip') pts+=30;
   cur().points+=pts; sfx('good'); T=null;
   S.log.push(cur().name+' splnil(a) úkol v místnosti '+room(rid).name+'.');
-  roomMsg='Úkol splněn (+'+pts+' bodů)! Teď můžeš zajistit důkaz — klepni na 🔎 ve scéně.';
+  roomMsg='Úkol splněn (+'+pts+' bodů)! Teď můžeš zajistit důkaz — klepni na lupu ve scéně.';
   renderRoom();
 }
 function taskShell(inner){
   const r=room(T.rid); const t=r.task;
-  $app.innerHTML = topBar() + `<h2 style="color:var(--gold2)">🧩 ${esc(t.title)}</h2>
+  $app.innerHTML = topBar() + `<h2 style="color:var(--gold2)">${ic('puzzle')} ${esc(t.title)}</h2>
   <div class="card"><p class="big" style="margin:0">${esc(t.intro)}</p></div>
   ${T.msg?`<div class="bubble"><span class="who">Detektiv</span>${esc(T.msg)}</div>`:''}
-  ${inner}
+  <div class="mgw mgw-${T.type}">${inner}</div>
   <button class="btn ghost" onclick="T=null;renderRoom()">← Zpět do místnosti</button>` + navHTML('hub');
-  window.scrollTo(0,0);
+  goTop();
 }
 function renderTask(){
   const t=room(T.rid).task;
@@ -405,7 +405,7 @@ function renderTask(){
   }
   if(T.type==='lock'){
     taskShell(`<div class="wheel"><input type="text" id="lockcode" inputmode="numeric" maxlength="3" placeholder="•••" style="text-align:center;font-size:30px;max-width:170px"></div>
-    <button class="btn gold" onclick="lockCheck()">🔓 Odemknout</button>`);
+    <button class="btn gold" onclick="lockCheck()">${ic('unlock')} Odemknout</button>`);
   }
   if(T.type==='pairs'){
     taskShell(`<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div class="paircol">
@@ -417,17 +417,17 @@ function renderTask(){
   }
   if(T.type==='order'){
     if(!T.display) T.display=t.items.map((x,i)=>i).sort(()=>Math.random()-0.5);
-    taskShell(`${T.display.map(i=>`<button class="btn ${T.progress>i?'ghost':''}" style="margin:6px 0" ${T.progress>i?'disabled':''} onclick="orderTap(${i})">${T.progress>i?'✔ ':''}${esc(t.items[i])}</button>`).join('')}
+    taskShell(`${T.display.map(i=>`<button class="btn ${T.progress>i?'ghost':''}" style="margin:6px 0" ${T.progress>i?'disabled':''} onclick="orderTap(${i})">${T.progress>i?ic('check')+' ':''}${esc(t.items[i])}</button>`).join('')}
     <p class="center big">Správně zařazeno: ${T.progress} / ${t.items.length}</p>`);
   }
   if(T.type==='memory'){
-    const pads=[['🎞️','#7e2233'],['📽️','#31517d'],['🍿','#d9a441'],['🎟️','#5d7d31']];
-    taskShell(`<div class="pads">${pads.map((p,i)=>`<button class="pad" id="pad${i}" style="background:${p[1]}" onclick="padTap(${i})">${p[0]}</button>`).join('')}</div>
+    const pads=[['film','#7e2233'],['projector','#31517d'],['popcorn','#d9a441'],['ticket','#5d7d31']];
+    taskShell(`<div class="pads">${pads.map((p,i)=>`<button class="pad" id="pad${i}" style="background:${p[1]}" onclick="padTap(${i})">${ic(p[0])}</button>`).join('')}</div>
     <p class="center big">${T.phase==='show'?'Sleduj pořadí…':'Teď ty: ' + T.input.length + ' / ' + T.seq.length}</p>
-    ${T.phase==='input'?'<button class="btn ghost" onclick="playSequence()">↻ Zobrazit sekvenci znovu</button>':''}`);
+    ${T.phase==='input'?'<button class="btn ghost" onclick="playSequence()">'+ic('refresh')+' Zobrazit sekvenci znovu</button>':''}`);
   }
   if(T.type==='grid'){
-    taskShell(`<div class="mg-grid">${Array.from({length:t.cells},(_,i)=>`<button class="mg-cell ${T.open[i]?'open':''} ${i===t.target&&T.open[i]?'hit':''}" onclick="gridTap(${i})">${T.open[i]?(i===t.target?'🧾':'✕'):'🗄️'}</button>`).join('')}</div>
+    taskShell(`<div class="mg-grid">${Array.from({length:t.cells},(_,i)=>`<button class="mg-cell ${T.open[i]?'open':''} ${i===t.target&&T.open[i]?'hit':''}" onclick="gridTap(${i})">${T.open[i]?(i===t.target?ic('receipt'):ic('x')):ic('cabinet')}</button>`).join('')}</div>
     <p class="center big">Otevřeno skříněk: ${Object.keys(T.open).length}</p>`);
   }
   if(T.type==='cipher'){
@@ -436,19 +436,19 @@ function renderTask(){
      <div class="muted" style="margin-top:10px">Tvůj pokus o rozluštění</div><div style="font-size:32px;letter-spacing:6px;color:var(--gold2)"><b>${dec}</b></div></div>
     <div class="wheel"><button onclick="cipherMove(-1)">−</button><div class="num">${T.guess}</div><button onclick="cipherMove(1)">＋</button></div>
     <p class="center muted">Posun Caesarovy šifry</p>
-    ${dec===t.plain?'<button class="btn gold" onclick="taskDone()">✔ Slovo dává smysl — pokračovat</button>':''}`);
+    ${dec===t.plain?'<button class="btn gold" onclick="taskDone()">'+ic('check')+' Slovo dává smysl — pokračovat</button>':''}`);
   }
   if(T.type==='tiles'){
-    taskShell(`<div class="tiles">${t.order.map((n,i)=>`<button class="tile" style="background:${['#7e2233','#31517d','#5d7d31','#d9a441','#6d3a7d','#3f6d6a'][n-1]}" onclick="tileTap(${n})">${T.progress>=n?'✔':n}</button>`).join('')}</div>
+    taskShell(`<div class="tiles">${t.order.map((n,i)=>`<button class="tile" style="background:${['#7e2233','#31517d','#5d7d31','#d9a441','#6d3a7d','#3f6d6a'][n-1]}" onclick="tileTap(${n})">${T.progress>=n?ic('check'):n}</button>`).join('')}</div>
     <p class="center big">Složeno dílků: ${T.progress} / 6</p>`);
   }
   if(T.type==='switches'){
-    taskShell(`<div class="switchrow">${T.state.map((s,i)=>`<button class="sw ${s?'on':''}" onclick="T.state[${i}]=T.state[${i}]?0:1;renderTask()">${s?'ZAP':'VYP'}<br>⚡</button>`).join('')}</div>
-    <button class="btn gold" onclick="switchCheck()">✔ Potvrdit nastavení</button>`);
+    taskShell(`<div class="switchrow">${T.state.map((s,i)=>`<button class="sw ${s?'on':''}" onclick="T.state[${i}]=T.state[${i}]?0:1;renderTask()">${s?'ZAP':'VYP'}<br>${ic('bolt')}</button>`).join('')}</div>
+    <button class="btn gold" onclick="switchCheck()">${ic('check')} Potvrdit nastavení</button>`);
   }
   if(T.type==='contradiction'){
     taskShell(`${t.options.map((o,i)=>`<button class="btn ${T.sel===i?'gold':'ghost'}" style="margin:6px 0" onclick="T.sel=${i};renderTask()">${esc(o)}</button>`).join('')}
-    <button class="btn gold" onclick="contraCheck()" ${T.sel==null?'disabled':''}>✔ Označit lež</button>`);
+    <button class="btn gold" onclick="contraCheck()" ${T.sel==null?'disabled':''}>${ic('check')} Označit lež</button>`);
   }
 }
 const ALPHA='AÁBCČDĎEÉĚFGHIÍJKLMNŇOÓPQRŘSŠTŤUÚŮVXYÝZŽ';
@@ -500,16 +500,16 @@ function padTap(i){ if(!T||T.phase!=='input') return; const el=document.getEleme
 let curSuspect=null;
 function showSuspects(){
   S.view='suspects';
-  $app.innerHTML = topBar() + `<h2 style="color:var(--gold2)">🎭 Podezřelí</h2>
+  $app.innerHTML = topBar() + `<h2 style="color:var(--gold2)">${ic('masks')} Podezřelí</h2>
   <p class="big">Každý má motiv, alibi i tajemství. Vyslechni je všechny — vrahova výpověď obsahuje lež, kterou vyvrací klíčový důkaz.</p>
   ${SUSPECTS.map(sp=>{ const asked=(S.asked[sp.id]||[]).length; const conf=!!S.confront[sp.id];
     return `<button class="pick" onclick="openSuspect('${sp.id}')">
      ${avaHTML(sp)}
      <span><span class="nm">${esc(sp.name)}</span><br><span class="rl">${esc(sp.role)}</span><br>
-     <span class="muted">Otázky: ${asked}/3 ${conf?'· konfrontován(a) ✔':''}</span></span></button>`;}).join('')}
-  <button class="btn ghost" onclick="endTurn()">✔ Ukončit tah ${S.training?'':'(předat telefon)'}</button>`
+     <span class="muted">Otázky: ${asked}/3 ${conf?'· konfrontován(a) '+ic('check'): ''}</span></span></button>`;}).join('')}
+  <button class="btn ghost" onclick="endTurn()">${ic('check')} Ukončit tah ${S.training?'':'(předat telefon)'}</button>`
   + navHTML('suspects');
-  window.scrollTo(0,0);
+  goTop();
 }
 function openSuspect(sid){ curSuspect=sid; renderSuspect(); }
 function renderSuspect(){
@@ -524,10 +524,10 @@ function renderSuspect(){
    ${asked.map(qi=>`<div class="bubble me"><span class="who">${esc(cur().name)} (${esc(d.name)})</span>${esc(qs[qi].q)}</div>
      <div class="bubble"><span class="who">${esc(sp.name)}</span>${esc(qs[qi].a)}</div>`).join('')}
   </div>
-  ${qs.map((q,qi)=> asked.includes(qi)?'':`<button class="btn" style="margin:6px 0" onclick="askQ(${qi})">💬 ${esc(q.q)}</button>`).join('')}
-  ${asked.length>=3 && !S.confront[sp.id] && hasKey ? `<button class="btn gold" onclick="confront('${sp.id}')">⚖️ Konfrontovat s klíčovým důkazem</button>`:''}
+  ${qs.map((q,qi)=> asked.includes(qi)?'':`<button class="btn" style="margin:6px 0" onclick="askQ(${qi})">${ic('chat')} ${esc(q.q)}</button>`).join('')}
+  ${asked.length>=3 && !S.confront[sp.id] && hasKey ? `<button class="btn gold" onclick="confront('${sp.id}')">${ic('scales')} Konfrontovat s klíčovým důkazem</button>`:''}
   ${asked.length>=3 && !hasKey ? `<p class="center muted">Konfrontace se odemkne, až zajistíte klíčový důkaz případu.</p>`:''}
-  ${d.id==='nina' && (S.ninaUsed[cur().name]||0)<2 ? `<button class="btn ghost" onclick="ninaCheck('${sp.id}')">🔮 Detektor lži (zbývá ${2-(S.ninaUsed[cur().name]||0)}×)</button>`:''}
+  ${d.id==='nina' && (S.ninaUsed[cur().name]||0)<2 ? `<button class="btn ghost" onclick="ninaCheck('${sp.id}')">${ic('eye')} Detektor lži (zbývá ${2-(S.ninaUsed[cur().name]||0)}×)</button>`:''}
   ${S.confront[sp.id]?`<div class="bubble"><span class="who">Konfrontace</span>${esc(S.variant.confront[sp.id])}</div>`:''}
   <div style="height:10px"></div>
   <button class="btn ghost" onclick="showSuspects()">← Zpět na podezřelé</button>`
@@ -557,13 +557,13 @@ function confront(sid){
 /* ---------------- inventář ---------------- */
 function showItems(){
   S.view='items'; const list=Object.keys(S.found);
-  $app.innerHTML = topBar() + `<h2 style="color:var(--gold2)">🎒 Inventář — zajištěné důkazy</h2>
+  $app.innerHTML = topBar() + `<h2 style="color:var(--gold2)">${ic('case')} Inventář — zajištěné důkazy</h2>
   ${list.length? list.map(id=>{ const ev=S.found[id]; const rid=id.replace('ev_','');
-    return `<div class="card"><h3>${ev.icon} ${esc(ev.name)} ${ev.key?'<span class="chip">klíčová stopa</span>':''}</h3>
+    return `<div class="card"><h3>${ic(iconFor(ev.icon))} ${esc(ev.name)} ${ev.key?'<span class="chip">klíčová stopa</span>':''}</h3>
     <p class="big" style="margin:0">${esc(ev.desc)}</p><div class="muted">Místo nálezu: ${esc(room(rid).name)} · zajistil(a) ${esc(S.players[S.foundBy[id]].name)}</div></div>`;}).join('')
    : '<div class="card big center">Zatím prázdno. Důkazy čekají v místnostech kina.</div>'}
   <button class="btn ghost" onclick="showHub()">← Zpět do vyšetřování</button>` + navHTML('items');
-  window.scrollTo(0,0);
+  goTop();
 }
 
 /* ---------------- důkazní nástěnka 2.0 ---------------- */
@@ -574,17 +574,17 @@ function showBoard(){
   const pos={}; ids.forEach((id,i)=> pos[id]=SLOTS[i%SLOTS.length]);
   const lines=S.links.map(l=>{ const a=pos[l.a], b=pos[l.b]; if(!a||!b) return '';
     return `<line x1="${a[0]+15}" y1="${a[1]+9}" x2="${b[0]+15}" y2="${b[1]+9}" stroke="#c21740" stroke-width="0.8"/>`; }).join('');
-  $app.innerHTML = topBar() + `<h2 style="color:var(--gold2)">📌 Důkazní nástěnka</h2>
+  $app.innerHTML = topBar() + `<h2 style="color:var(--gold2)">${ic('pin')} Důkazní nástěnka</h2>
   <p class="big">Klepni na dvě karty důkazů a propoj je červeným provázkem. V detailu karty můžeš důkaz přiřadit podezřelému a označit rozpory. Nástěnka je společná pro celý tým.</p>
   ${ids.length? `<div class="board"><svg viewBox="0 0 100 100" preserveAspectRatio="none">${lines}</svg>
     ${ids.map((id,i)=>{ const ev=S.found[id]; const p=pos[id];
-      return `<div class="bcard ${boardSel===id?'sel':''}" style="left:${p[0]}%;top:${p[1]}%" onclick="boardTap('${id}')"><span class="pin"></span><b>${ev.icon} ${esc(ev.name)}</b>${esc(ev.desc.slice(0,60))}…${S.assign[id]?`<span class="tag">${esc(sus(S.assign[id]).name)}</span>`:''}</div>`;}).join('')}
+      return `<div class="bcard ${boardSel===id?'sel':''}" style="left:${p[0]}%;top:${p[1]}%" onclick="boardTap('${id}')"><span class="pin"></span><b>${ic(iconFor(ev.icon))} ${esc(ev.name)}</b>${esc(ev.desc.slice(0,60))}…${S.assign[id]?`<span class="tag">${esc(sus(S.assign[id]).name)}</span>`:''}</div>`;}).join('')}
    </div>` : '<div class="card big center">Nástěnka je prázdná. Nejdřív zajisti nějaký důkaz.</div>'}
   <div id="boardDetail">${boardSel?boardDetailHTML(boardSel):''}</div>
   <div class="card"><h3>Časová osa večera</h3>
    <p class="big" style="margin:0">19:40 příchod hostů · 20:05 začátek filmu · 21:02 poslední hovor producenta · <b>21:14 výpadek světel a vražda</b> · 21:20 nález těla · 21:30 příjezd policie</p></div>
   <button class="btn ghost" onclick="showHub()">← Zpět do vyšetřování</button>` + navHTML('board');
-  window.scrollTo(0,0);
+  goTop();
 }
 function boardTap(id){
   if(boardSel && boardSel!==id){
@@ -596,7 +596,7 @@ function boardTap(id){
 }
 function boardDetailHTML(id){
   const ev=S.found[id];
-  return `<div class="card"><h3>${ev.icon} ${esc(ev.name)}</h3><p class="big">${esc(ev.desc)}</p>
+  return `<div class="card"><h3>${ic(iconFor(ev.icon))} ${esc(ev.name)}</h3><p class="big">${esc(ev.desc)}</p>
   <label class="lbl">Přiřadit podezřelému</label>
   <select onchange="S.assign['${id}']=this.value||undefined;showBoard()">
     <option value="">— nepřiřazeno —</option>
@@ -609,25 +609,25 @@ function boardDetailHTML(id){
 /* ---------------- zápisník ---------------- */
 function showNotebook(){
   S.view='notebook';
-  $app.innerHTML = topBar() + `<h2 style="color:var(--gold2)">📓 Zápisník</h2>
+  $app.innerHTML = topBar() + `<h2 style="color:var(--gold2)">${ic('notebook')} Zápisník</h2>
   <div class="card"><h3>Průběh vyšetřování</h3>
    ${S.log.length? S.log.slice().reverse().map(l=>`<p class="big" style="margin:4px 0">• ${esc(l)}</p>`).join('') : '<p class="muted">Zatím žádné záznamy.</p>'}
   </div>
   <div class="card"><h3>Tvoje teorie</h3>
    <input type="text" id="theory" maxlength="120" placeholder="Např.: Vrah znal rozvodnu…" value="${esc(S.notes[S.turn]||'')}">
    <div style="height:8px"></div>
-   <button class="btn small" onclick="S.notes[S.turn]=document.getElementById('theory').value;sfx('good');toast('Teorie uložena do zápisníku.')">💾 Uložit teorii</button>
+   <button class="btn small" onclick="S.notes[S.turn]=document.getElementById('theory').value;sfx('good');toast('Teorie uložena do zápisníku.')">${ic('save')} Uložit teorii</button>
    <div style="height:8px"></div>
-   <button class="btn small ghost" onclick="commanderHint()">🧭 Nápověda velitele vyšetřování</button></div>
+   <button class="btn small ghost" onclick="commanderHint()">${ic('compass')} Nápověda velitele vyšetřování</button></div>
   <button class="btn ghost" onclick="showHub()">← Zpět do vyšetřování</button>` + navHTML('notebook');
-  window.scrollTo(0,0);
+  goTop();
 }
 
 /* ---------------- finální obvinění ---------------- */
 function confirmAccuse(){
-  $app.innerHTML = topBar() + `<div class="card center"><h3>⚖️ Finální obvinění</h3>
+  $app.innerHTML = topBar() + `<div class="card center"><h3>${ic('scales')} Finální obvinění</h3>
   <p class="big">Vyšetřování se uzavře. Každý hráč teď <b>tajně</b> zvolí pachatele, motiv a klíčový důkaz. Telefon si budete předávat — ostatní se nedívají. Zajištěných důkazů: ${foundCount()}/11.</p></div>
-  <button class="btn gold" onclick="accuseStart()">⚖️ Ano, jdeme na obvinění</button>
+  <button class="btn gold" onclick="accuseStart()">${ic('scales')} Ano, jdeme na obvinění</button>
   <div style="height:10px"></div>
   <button class="btn ghost" onclick="showHub()">← Ještě ne, pokračovat v pátrání</button>` + navHTML('hub');
 }
@@ -643,7 +643,7 @@ function accuseForm(i){
 }
 function renderAccuseForm(i){
   const p=S.players[i]; const v=S.variant;
-  $app.innerHTML = `<h2 class="center" style="color:var(--gold2)">⚖️ Tajné obvinění</h2>
+  $app.innerHTML = `<h2 class="center" style="color:var(--gold2)">${ic('scales')} Tajné obvinění</h2>
   <p class="center big">${esc(p.name)}, teď rozhoduješ sám (sama) za sebe.<br><span class="muted">Ostatní hráči se nedívají!</span></p>
   <label class="lbl">Kdo je vrah?</label>
   ${SUSPECTS.map(sp=>`<button class="pick ${accSel.culprit===sp.id?'sel':''}" onclick="accSel.culprit='${sp.id}';renderAccuseForm(${i})">
@@ -652,10 +652,10 @@ function renderAccuseForm(i){
   ${v.motives.map(m=>`<button class="pick ${accSel.motive===m.id?'sel':''}" onclick="accSel.motive='${m.id}';renderAccuseForm(${i})"><span class="big">${esc(m.text)}</span></button>`).join('')}
   <label class="lbl">Který důkaz je klíčový?</label>
   ${Object.keys(S.found).map(id=>{ const ev=S.found[id];
-    return `<button class="pick ${accSel.evidence===id?'sel':''}" onclick="accSel.evidence='${id}';renderAccuseForm(${i})"><span class="big">${ev.icon} ${esc(ev.name)}</span></button>`;}).join('')}
+    return `<button class="pick ${accSel.evidence===id?'sel':''}" onclick="accSel.evidence='${id}';renderAccuseForm(${i})"><span class="big">${ic(iconFor(ev.icon))} ${esc(ev.name)}</span></button>`;}).join('')}
   <div style="height:12px"></div>
-  <button class="btn gold" ${accSel.culprit&&accSel.motive&&accSel.evidence?'':'disabled'} onclick="accuseSubmit(${i})">🔒 Uzamknout obvinění</button>`;
-  window.scrollTo(0,0);
+  <button class="btn gold" ${accSel.culprit&&accSel.motive&&accSel.evidence?'':'disabled'} onclick="accuseSubmit(${i})">${ic('lock')} Uzamknout obvinění</button>`;
+  goTop();
 }
 function accuseSubmit(i){
   S.accusation[i]={...accSel}; sfx('click'); accusePass(i+1);
@@ -681,21 +681,21 @@ function showReveal(){
   $app.innerHTML = `
   <div class="stage" style="min-height:250px"><div class="scene-bg scene-story-reveal"></div>
     ${figHTML(murderer, esc(murderer.name), '', 'left:50%')}
-    <div class="stage-caption">🚨 <b>Odhalení:</b> vrahem je ${esc(murderer.name)}, ${esc(murderer.role)}!</div></div>
+    <div class="stage-caption">${ic('bell')} <b>Odhalení:</b> vrahem je ${esc(murderer.name)}, ${esc(murderer.role)}!</div></div>
   <div class="bubble"><span class="who">Velitel vyšetřování</span>${esc(v.explanation)}</div>
-  <div class="card"><h3>🏆 Konečné pořadí</h3>
+  <div class="card"><h3>${ic('trophy')} Konečné pořadí</h3>
   <table class="rank"><tr><th>#</th><th>Detektiv</th><th>Body</th></tr>
   ${ranked.map((r,i)=>`<tr><td>${i+1}.</td><td><b>${esc(r.p.name)}</b><br><span class="muted">${esc(det(r.p.detId).name)} · pátrání ${r.p.points} + dedukce ${r.bonus}</span></td><td><b>${r.total}</b></td></tr>`).join('')}
   </table>
-  ${teamIdx!=null?`<p class="big" style="margin:8px 0 0">🤝 Týmový hráč případu: <b>${esc(S.players[teamIdx].name)}</b> (${foundCounts[teamIdx]} zajištěných důkazů)</p>`:''}
+  ${teamIdx!=null?`<p class="big" style="margin:8px 0 0">${ic('users')} Týmový hráč případu: <b>${esc(S.players[teamIdx].name)}</b> (${foundCounts[teamIdx]} zajištěných důkazů)</p>`:''}
   </div>
   ${results.map(r=>`<div class="card"><h3>${esc(r.p.name)} — dedukce</h3>
-    ${r.rows.map(row=>`<p class="big" style="margin:3px 0">${row[1]?'✅':'❌'} ${row[0]} ${row[1]?' +'+row[2]+' b.':''}</p>`).join('')}</div>`).join('')}
+    ${r.rows.map(row=>`<p class="big" style="margin:3px 0">${row[1]?ic('check'):ic('x')} ${row[0]} ${row[1]?' +'+row[2]+' b.':''}</p>`).join('')}</div>`).join('')}
   <p class="center stars">✦ ✦ ✦</p>
-  <button class="btn gold" onclick="showMenu()">🏠 Zpět do hlavního menu</button>
+  <button class="btn gold" onclick="showMenu()">${ic('home')} Zpět do hlavního menu</button>
   <div style="height:10px"></div>
-  <button class="btn ghost" onclick="showArchive()">🗂️ Zobrazit archiv případů</button>`;
-  window.scrollTo(0,0);
+  <button class="btn ghost" onclick="showArchive()">${ic('archive')} Zobrazit archiv případů</button>`;
+  goTop();
 }
 
 /* ---------------- start ---------------- */
